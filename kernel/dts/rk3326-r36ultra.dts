@@ -180,8 +180,10 @@
 	/*
 	 * R36U: the R36 Ultra has no external speaker amplifier (stock DTB has
 	 * none); the speaker is driven by the RK817 SPKO output.
-	 * Headphone detect GPIO2_C6 is ACTIVE LOW in the stock R36 Ultra DTB
-	 * (ROCKNIX generic: active high) — verified by r36-selftest.
+	 * Headphone detect GPIO2_C6: ACTIVE HIGH. The stock DTB says "active low",
+	 * but its vendor driver ignored that flag; on the device (2026-12-25 self-test)
+	 * ACTIVE_LOW reported headphones "inserted" with nothing plugged in.
+	 * ROCKNIX eeclone also uses ACTIVE_HIGH.
 	 */
 	rk817-sound {
 		compatible = "simple-audio-card";
@@ -189,7 +191,7 @@
 		pinctrl-0 = <&hp_det>;
 		simple-audio-card,name = "rk817_int";
 		simple-audio-card,format = "i2s";
-		simple-audio-card,hp-det-gpios = <&gpio2 RK_PC6 GPIO_ACTIVE_LOW>;
+		simple-audio-card,hp-det-gpios = <&gpio2 RK_PC6 GPIO_ACTIVE_HIGH>;
 		simple-audio-card,mclk-fs = <256>;
 		simple-audio-card,widgets =
 			"Headphone", "Headphones",

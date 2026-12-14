@@ -135,6 +135,30 @@ class Inputs:
                 return ev.code
         return None
 
+    def key_log(self, timeout, until=None):
+        """All presses (in order) until `until` is pressed or timeout, plus a raw
+        log of presses (+) and releases (-) with milliseconds."""
+        got, log = [], []
+        t0 = time.monotonic()
+        for dev, ev in self.events(timeout):
+            if ev.type != ecodes.EV_KEY or ev.value == 2:
+                continue
+            name = ecodes.BTN.get(ev.code) or ecodes.KEY.get(ev.code) or ev.code
+            if isinstance(name, (list, tuple)):
+                name = name[0]
+            log.append(f"{'+' if ev.value else '-'}{name}@{int((time.monotonic() - t0) * 1000)}")
+            if ev.value == 1:
+                got.append(ev.code)
+                if ev.code == until:
+                    # keep listening briefly to catch the release / bounces
+                    for _, ev2 in self.events(0.3):
+                        if ev2.type == ecodes.EV_KEY and ev2.value != 2:
+                            n2 = ecodes.BTN.get(ev2.code) or ecodes.KEY.get(ev2.code) or ev2.code
+                            n2 = n2[0] if isinstance(n2, (list, tuple)) else n2
+                            log.append(f"{'+' if ev2.value else '-'}{n2}@{int((time.monotonic() - t0) * 1000)}")
+                    break
+        return got, " ".join(log) or "(nothing)"
+
     def keys_pressed(self, timeout, stop_after_first=True):
         got = []
         for _, ev in self.events(timeout):
@@ -277,3 +301,93 @@ def sd_card_identity():
 
 def mem_info():
     return run(["free", "-m"])
+
+
+# --- wiring probes (used only by the self-test, with drivers detached) --------
+MUX_PINS = (("B3", 11), ("B4", 12), ("B7", 15), ("C0", 16))   # GPIO2 lines near the stick mux
+
+
+def iio_saradc():
+    for d in sorted(glob.glob("/sys/bus/iio/devices/iio:device*")):
+        if os.path.exists(d + "/in_voltage1_raw"):
+            return d
+    return None
+
+
+def gpiochip(addr):
+    for p in sorted(glob.glob("/sys/bus/gpio/devices/gpiochip*")):
+        if addr in os.path.realpath(p):
+            return "/dev/" + os.path.basename(p)
+    return None
+
+
+def probe_ready():
+    return bool(iio_saradc() and gpiochip("ff260000") and os.path.exists("/usr/bin/gpioset"))
+
+
+def _bind(driver, device, on):
+    path = f"/sys/bus/platform/drivers/{driver}/{'bind' if on else 'unbind'}"
+    try:
+        with open(path, "w") as f:
+            f.write(device)
+    except OSError:
+        pass
+
+
+def joypad_driver(on):
+    _bind("rocknix-singleadc-joypad", "joypad", on)
+
+
+def vibrator_driver(on):
+    _bind("gpio-vibrator", "vibrator", on)
+
+
+def read_adc(iio, ch, n=3):
+    vals = []
+    for _ in range(n):
+        try:
+            with open(f"{iio}/in_voltage{ch}_raw") as f:
+                vals.append(int(f.read().strip()))
+        except (OSError, ValueError):
+            return None
+    return sum(vals) // len(vals)
+
+
+def gpio_hold(chip, values):
+    """Start gpioset holding {offset: level}; returns the process (terminate to release)."""
+    args = ["gpioset", "-c", chip] + [f"{o}={v}" for o, v in values.items()]
+    return subprocess.Popen(args, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+
+
+def gpio_pulse(addr, offset, level, seconds):
+    chip = gpiochip(addr)
+    if not chip:
+        return
+    p = gpio_hold(chip, {offset: level})
+    time.sleep(seconds)
+    p.terminate()
+    p.wait()
+
+
+def mux_scan(channels=range(6)):
+    """Read every SARADC channel with the 4 GPIO2 lines in all 16 combinations."""
+    import itertools
+    iio, chip = iio_saradc(), gpiochip("ff260000")
+    out = {"free": {ch: read_adc(iio, ch) for ch in channels}}
+    for levels in itertools.product((0, 1), repeat=len(MUX_PINS)):
+        p = gpio_hold(chip, {off: lv for (_, off), lv in zip(MUX_PINS, levels)})
+        time.sleep(0.04)
+        out["".join(map(str, levels))] = {ch: read_adc(iio, ch) for ch in channels}
+        p.terminate()
+        p.wait()
+    return out
+
+
+def format_mux_table(table):
+    names = ",".join(n for n, _ in MUX_PINS)
+    lines = [f"pins {names} (GPIO2) -> SARADC raw values ch0..ch5"]
+    for phase, rows in table.items():
+        lines.append(f"[{phase}]")
+        for combo, vals in rows.items():
+            lines.append(f"  {combo:>5}: " + " ".join(f"{vals[c] if vals[c] is not None else '-':>5}" for c in sorted(vals)))
+    return "\n".join(lines)

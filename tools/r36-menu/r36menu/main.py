@@ -346,7 +346,10 @@ class Menu:
         subprocess.run([sys.executable, "-m", "r36selftest.main"], env=env)
         os.makedirs(os.path.dirname(SELFTEST_DONE), exist_ok=True)
         open(SELFTEST_DONE, "w").close()
-        self.ui.flush()
+        # the self-test may re-attach the joystick driver (new input devices):
+        # restart the hotkey service and this menu so both see the current ones
+        hw.run(["systemctl", "restart", "r36-hotkeyd"])
+        os.execv(sys.executable, [sys.executable, "-m", "r36menu.main"])
 
     def sysinfo(self):
         cap, st = battery()

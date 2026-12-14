@@ -1,0 +1,6 @@
+Fixes from the first test on the device.
+- Speaker works again with nothing plugged
+  in (headphone detection was reversed)
+- Self-test logs every button press, and
+  checks the stick and vibration wiring
+- Menu restarts cleanly after the self-test

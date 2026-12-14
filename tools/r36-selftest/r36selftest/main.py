@@ -98,8 +98,10 @@ class SelfTest:
             self.scr.page(f"BUTTONS  {i}/{total}", ["", "Press and release:", "", f"   >>  {label}  <<", "",
                                                      "(wait 15 s to skip)"])
             self.inp.flush()
-            got = self.inp.keys_pressed(15)
+            got, log = self.inp.key_log(15, until=code)
             res = core.evaluate_button(code, got)
+            self.rep.attachments.setdefault("button events (raw)", "")
+            self.rep.attachments["button events (raw)"] += f"{label}: {log}\n"
             self.rep.add(f"button {label}", res)
             self.scr.page(f"BUTTONS  {i}/{total}", ["", f"{label}: {res.status}", res.detail])
             time.sleep(0.6)
@@ -141,6 +143,56 @@ class SelfTest:
         for a, v in summ.items():
             self.rep.add(f"stick range {core.AXIS_NAMES[a]}", Result("", "PASS" if v["coverage"] > 0.6 else "FAIL",
                          f"min {v['min']} max {v['max']} center {v['center']} ({v['coverage']:.0%} of range)"))
+        self.save()
+
+    def stick_probe(self):
+        """Measure which ADC channel / mux setting each stick really uses (the
+        left stick did not respond on the first device test). Buttons are paused
+        while the joystick driver is detached, so every step is timed."""
+        if not hw.probe_ready():
+            self.rep.add("stick wiring probe", Result("", "SKIP", "saradc or gpiod tools not available"))
+            return
+        phases = [("centre", "Do NOT touch the sticks."),
+                  ("left-up", "Hold the LEFT stick fully UP."),
+                  ("left-right", "Hold the LEFT stick fully RIGHT."),
+                  ("right-up", "Hold the RIGHT stick fully UP."),
+                  ("right-right", "Hold the RIGHT stick fully RIGHT.")]
+        self.scr.page("STICK WIRING CHECK", ["", "Next: 5 short steps, about", "6 seconds each.", "",
+                                             "Buttons do nothing during", "this check. Just follow", "the words.",
+                                             "", "Starting in 5 seconds..."])
+        time.sleep(5)
+        table = {}
+        try:
+            hw.joypad_driver(False)
+            for name, words in phases:
+                for left in (3, 2, 1):
+                    self.scr.page("STICK WIRING CHECK", ["", words, "", f"Measuring in {left}..."])
+                    time.sleep(1)
+                self.scr.page("STICK WIRING CHECK", ["", words, "", "Measuring... keep holding"])
+                table[name] = hw.mux_scan()
+                self.scr.page("STICK WIRING CHECK", ["", "Let go.", ""])
+                time.sleep(1.5)
+        finally:
+            hw.joypad_driver(True)
+            time.sleep(1.5)
+            self.inp = hw.Inputs()
+        self.rep.attachments["stick wiring probe (raw)"] = hw.format_mux_table(table)
+        for line in core.analyse_mux(table):
+            self.rep.add("stick wiring: " + line[0], Result("", "INFO", line[1]))
+        self.save()
+
+    def rumble_probe(self):
+        """Drive the stock rumble pin (GPIO3_A6) high directly, bypassing the driver."""
+        if not hw.probe_ready():
+            return
+        try:
+            hw.vibrator_driver(False)
+            self.scr.page("VIBRATION PIN CHECK", ["", "The motor pin is switched on", "for 2 seconds now..."])
+            hw.gpio_pulse("ff270000", 6, 1, 2.0)
+        finally:
+            hw.vibrator_driver(True)
+        felt = self.ask("VIBRATION PIN CHECK", ["", "Did it vibrate just now?"], timeout=20)
+        self.rep.add("vibration pin GPIO3_A6 driven high directly", Result("", "INFO", f"felt: {felt}"))
         self.save()
 
     def power_key(self):
@@ -308,7 +360,8 @@ class SelfTest:
                                                "Wi-Fi and more.", "", "Follow the yellow prompts.",
                                                "", "Starting in 5 seconds..."])
         time.sleep(5)
-        for step in (self.system_info, self.display, self.buttons, self.sticks, self.power_key, self.rumble,
+        for step in (self.system_info, self.display, self.buttons, self.sticks, self.stick_probe,
+                     self.power_key, self.rumble, self.rumble_probe,
                      self.audio, self.brightness, self.wifi, self.usb, self.power):
             try:
                 step()

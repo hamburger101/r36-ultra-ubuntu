@@ -19,6 +19,11 @@ def test_button_wrong_code_reports_both():
     assert r.status == "FAIL" and "BTN_SOUTH" in r.detail and "BTN_EAST" in r.detail
 
 
+def test_button_extra_press_before_expected_is_noted():
+    r = core.evaluate_button(core.BTN_SOUTH, [core.BTN_EAST, core.BTN_SOUTH])
+    assert r.status == "PASS" and "BTN_EAST" in r.detail
+
+
 def test_button_timeout():
     assert core.evaluate_button(core.BTN_START, []).status == "FAIL"
 
@@ -73,3 +78,10 @@ def test_report_render_counts():
     rep.attachments["dmesg"] = "line1\n"
     text = rep.render()
     assert "1 pass, 1 fail" in text and "[PASS] A: BTN_EAST" in text and "----- dmesg -----" in text
+
+
+def test_analyse_mux_finds_moving_channel():
+    centre = {"0000": {1: 500, 2: 10}, "1000": {1: 510, 2: 12}}
+    left = {"0000": {1: 505, 2: 11}, "1000": {1: 1000, 2: 12}}
+    res = dict(core.analyse_mux({"centre": centre, "left-up": left}))
+    assert "ch1" in res["left-up"] and "1000" in res["left-up"] and "+490" in res["left-up"]

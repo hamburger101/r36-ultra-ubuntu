@@ -52,13 +52,15 @@ class Result:
 
 
 def evaluate_button(expected, received):
-    """received: list of key codes pressed while the prompt was shown."""
+    """received: key codes pressed (in order) while the prompt was shown.
+    PASS if the expected button arrived; any other presses are listed."""
     if not received:
         return Result("", "FAIL", "no press detected (timeout)")
-    first = received[0]
-    if first == expected:
-        return Result("", "PASS", code_name(first))
-    return Result("", "FAIL", f"got {code_name(first)}, expected {code_name(expected)}")
+    if expected in received:
+        before = received[:received.index(expected)]
+        note = f" (first also got {', '.join(code_name(c) for c in before)})" if before else ""
+        return Result("", "PASS", code_name(expected) + note)
+    return Result("", "FAIL", f"got {', '.join(code_name(c) for c in received[:4])}, expected {code_name(expected)}")
 
 
 def evaluate_direction(samples, centers, expected_axis, expected_sign, fix_hint, min_travel=0.25, ranges=None):
@@ -143,3 +145,27 @@ class Report:
         for title, text in self.attachments.items():
             lines += ["", f"----- {title} -----", text.rstrip()]
         return "\n".join(lines) + "\n"
+
+
+def analyse_mux(table, phases=("left-up", "left-right", "right-up", "right-right")):
+    """For each stick phase, find the (pin combination, ADC channel) whose reading
+    moved most compared with 'centre'. Returns [(phase, text)]."""
+    out = []
+    centre = table.get("centre", {})
+    for ph in phases:
+        rows = table.get(ph)
+        if not rows:
+            continue
+        best = None
+        for combo, vals in rows.items():
+            for ch, v in vals.items():
+                c = centre.get(combo, {}).get(ch)
+                if v is None or c is None:
+                    continue
+                d = v - c
+                if best is None or abs(d) > abs(best[0]):
+                    best = (d, combo, ch, c, v)
+        if best:
+            d, combo, ch, c, v = best
+            out.append((ph, f"biggest change on ch{ch} with pins {combo}: {c} -> {v} ({d:+d})"))
+    return out
