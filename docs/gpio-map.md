@@ -94,3 +94,26 @@ Volume up/down: `adc-keys` on SARADC channel 2 in both ArkOS4Clone DTBs and RX (
 | `ff390000` | **internal eMMC (stock EmuELEC)** | mmc2 | **mmc 0** |
 
 Our Linux DT disables `ff390000` (Linux-level protection only — see README / plan §1c).
+
+
+## Measured on the user's R36 Ultra (2026-12-25, self-test with wiring probe)
+
+All 17 gamepad buttons and both volume keys report the expected codes
+(raw press/release log in `docs/device-results/selftest-20261225-212948.txt`).
+
+Stick mux, read on SARADC channel 1 while driving GPIO2 lines directly
+(B3/B4 made no difference; the mux select lines are **B7** and **C0**):
+
+| B7 | C0 | Reading | Meaning |
+|---|---|---|---|
+| 0 | 1 | ~500 centre, 100 with the right stick up | **right stick Y** |
+| 1 | 1 | ~510 centre, 947 with the right stick right | **right stick X** |
+| 0 | 0 | 300-400, random; ignores the left stick | left stick input, **not responding** |
+| 1 | 0 | 0 always | left stick input, **not responding** |
+
+Holding the left stick up or right changed **no** SARADC channel (0-5) at any mux
+setting. Software can't see the left stick at all. That points to the stick itself:
+it may be unpowered, disconnected or faulty. The open check is whether the left
+stick works in the handheld's original system.
+The vibration motor did nothing with GPIO3_A6 driven high directly, so the pin or
+the motor differs from the published R36 Ultra files.

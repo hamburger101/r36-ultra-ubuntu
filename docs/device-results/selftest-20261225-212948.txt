@@ -1,0 +1,888 @@
+R36 Ultra bring-up self-test report
+========================================
+date: 2026-12-25T21:29:48
+kernel: 7.1.2-r36ultra
+model: R36 Ultra
+compatible: r36,r36ultra gameconsole,eeclone rockchip,rk3326
+cmdline: root=PARTUUID=36ab1e01-02 rootwait rw fsck.repair=yes console=ttyS2,1500000 console=tty0 fbcon=font:TER16x32 consoleblank=0 quiet loglevel=3
+sd card: manfid=0x000003 oemid=0x5344 name=SR64G serial=(removed) date=02/2026
+sd cid: (removed)
+
+SUMMARY: 37 pass, 5 fail, 2 skipped
+
+[PASS] SD card is SanDisk (CID manfid 0x03): manfid=0x000003 name=SR64G
+[PASS] internal eMMC hidden from Linux: ff390000.mmc not registered
+[PASS] display: colour bars, 4 corners: user saw bars and corners
+[PASS] gamepad device: R36 Ultra Gamepad at /dev/input/event3
+[PASS] button D-pad UP: BTN_DPAD_UP
+[PASS] button D-pad DOWN: BTN_DPAD_DOWN
+[PASS] button D-pad LEFT: BTN_DPAD_LEFT
+[PASS] button D-pad RIGHT: BTN_DPAD_RIGHT
+[PASS] button A: BTN_EAST
+[PASS] button B: BTN_SOUTH
+[PASS] button X: BTN_NORTH
+[PASS] button Y: BTN_WEST
+[PASS] button L1: BTN_TL
+[PASS] button R1: BTN_TR
+[PASS] button L2: BTN_TL2
+[PASS] button R2: BTN_TR2
+[PASS] button L3 (press left stick in): BTN_THUMBL
+[PASS] button R3 (press right stick in): BTN_THUMBR
+[PASS] button SELECT: BTN_SELECT
+[PASS] button START: BTN_START
+[PASS] button FN: BTN_MODE
+[PASS] button VOLUME +: KEY_VOLUMEUP
+[PASS] button VOLUME -: KEY_VOLUMEDOWN
+[PASS] sticks: 4 axes present: ABS_X -1800..1800, ABS_Y -1800..1800, ABS_RX -1800..1800, ABS_RY -1800..1800
+[PASS] sticks: drift at rest: max 0.0% of half-range; centers {0: -12, 1: 0, 3: 0, 4: 0}
+[FAIL] stick: push the left stick up and hold it: stick movement not detected
+[FAIL] stick: push the left stick right and hold it: stick movement not detected
+[PASS] stick: push the right stick up and hold it: ABS_RY -84% of range
+[PASS] stick: push the right stick right and hold it: ABS_RX +91% of range
+[FAIL] stick range ABS_X: min 24 max 240 center -12 (6% of range)
+[FAIL] stick range ABS_Y: min 0 max 0 center 0 (0% of range)
+[PASS] stick range ABS_RX: min -1528 max 1638 center 0 (88% of range)
+[PASS] stick range ABS_RY: min -1532 max 1696 center 0 (90% of range)
+[INFO] stick wiring: left-up: biggest change on ch1 with pins free: 0 -> 510 (+510)
+[INFO] stick wiring: left-right: biggest change on ch1 with pins free: 0 -> 510 (+510)
+[INFO] stick wiring: right-up: biggest change on ch1 with pins free: 0 -> 512 (+512)
+[INFO] stick wiring: right-right: biggest change on ch1 with pins free: 0 -> 947 (+947)
+[PASS] power key: KEY_POWER
+[FAIL] vibration motor: not felt
+[INFO] vibration pin GPIO3_A6 driven high directly: felt: False
+[PASS] sound card: 0 [rk817int       ]: simple-card - rk817_int
+[INFO] headphone detect (unplugged): jack reported: False
+[PASS] speaker tone: heard
+[SKIP] headphones: no headphones
+[PASS] backlight steps: backlight max=255 orig=200
+[PASS] RK915 on SDIO bus: mmc1:0001:1 vendor=0x0296 device=0x5348 driver=rk915_sdio; mmc1:0001:2 vendor=0x0296 device=0x5348 driver=none
+[PASS] wlan interface: wlan0
+[PASS] Wi-Fi scan: 1 networks, strongest -39.0 dBm, freqs ['2412.0']
+[SKIP] USB stick detected: nothing new; already present: none
+[PASS] battery / charger readings: OF_NAME=charger OF_FULLNAME=/i2c@ff180000/pmic@20/charger POWER_SUPPLY_NAME=battery POWER_SUPPLY_STATUS=Discharging POWER_SUPPLY_PRESENT=1 POWER_SUPPLY_CAPACITY=63 | OF_NAME=charger OF_FULLNAME=/i2c@f
+
+----- input devices -----
+/dev/input/event4: gpio-vibrator (phys=)
+/dev/input/event3: R36 Ultra Gamepad (phys=rocknix-singleadc-joypad/input0)
+/dev/input/event2: rk817_int Headphones (phys=ALSA)
+/dev/input/event1: adc-keys (phys=adc-keys/input0)
+/dev/input/event0: rk805 pwrkey (phys=rk805_pwrkey/input0)
+
+----- memory (free -m) at start -----
+total        used        free      shared  buff/cache   available
+Mem:             973         237         702           6         127         736
+Swap:            486           0         486
+
+----- button events (raw) -----
+D-pad UP: +BTN_DPAD_UP@2402
+D-pad DOWN: +BTN_DPAD_DOWN@1480
+D-pad LEFT: +BTN_DPAD_LEFT@1543
+D-pad RIGHT: +BTN_DPAD_RIGHT@1175
+A: +BTN_B@2543 -BTN_B@2637
+B: +BTN_A@790 -BTN_A@882
+X: +BTN_NORTH@1170 -BTN_NORTH@1315
+Y: +BTN_WEST@905 -BTN_WEST@1012
+L1: +BTN_TL@3171 -BTN_TL@3356
+R1: +BTN_TR@1382 -BTN_TR@1569
+L2: +BTN_TL2@1064 -BTN_TL2@1250
+R2: +BTN_TR2@997 -BTN_TR2@1143
+L3 (press left stick in): +BTN_THUMBL@1770 -BTN_THUMBL@1902
+R3 (press right stick in): +BTN_THUMBR@2269 -BTN_THUMBR@2429
+SELECT: +BTN_SELECT@2212 -BTN_SELECT@2390
+START: +BTN_START@757 -BTN_START@930
+FN: +BTN_MODE@792 -BTN_MODE@992
+VOLUME +: +KEY_VOLUMEUP@1569 -KEY_VOLUMEUP@1782
+VOLUME -: +KEY_VOLUMEDOWN@1026 -KEY_VOLUMEDOWN@1187
+
+----- stick wiring probe (raw) -----
+pins B3,B4,B7,C0 (GPIO2) -> SARADC raw values ch0..ch5
+[centre]
+   free:   512     0  1019   433   438   437
+   0000:   512   298  1020   431   432   431
+   0001:   512   501  1020   431   431   431
+   0010:   512     0  1020   427   431   431
+   0011:   512   510  1020   431   431   431
+   0100:   512   376  1020   431   431   431
+   0101:   512   501  1020   431   431   431
+   0110:   512     0  1020   427   431   431
+   0111:   512   510  1020   431   432   431
+   1000:   512   391  1020   431   431   431
+   1001:   512   502  1020   431   431   431
+   1010:   512     0  1020   427   431   431
+   1011:   512   509  1020   431   432   431
+   1100:   512   394  1019   431   431   431
+   1101:   512   501  1020   431   431   431
+   1110:   512     0  1020   427   431   431
+   1111:   512   510  1019   431   431   431
+[left-up]
+   free:   512   510  1020   437   437   437
+   0000:   512   392  1020   430   431   430
+   0001:   512   501  1019   430   431   430
+   0010:   512     0  1020   427   431   431
+   0011:   512   509  1020   431   432   431
+   0100:   512   394  1019   431   432   431
+   0101:   512   501  1020   431   431   431
+   0110:   512     0  1020   427   431   431
+   0111:   512   510  1020   431   431   431
+   1000:   512   395  1019   431   431   431
+   1001:   512   501  1020   431   431   431
+   1010:   512     0  1020   427   431   431
+   1011:   512   510  1019   431   431   430
+   1100:   512   396  1019   431   431   431
+   1101:   512   501  1020   431   431   431
+   1110:   512     0  1020   427   431   431
+   1111:   512   510  1019   431   431   431
+[left-right]
+   free:   512   510  1019   437   437   437
+   0000:   512   395  1020   431   432   431
+   0001:   512   501  1020   431   431   431
+   0010:   512     0  1020   427   431   431
+   0011:   512   510  1020   431   431   431
+   0100:   512   395  1020   431   431   430
+   0101:   512   501  1020   431   431   431
+   0110:   512     0  1020   427   431   430
+   0111:   512   510  1019   431   431   430
+   1000:   512   395  1020   431   431   431
+   1001:   512   501  1020   431   431   431
+   1010:   512     0  1020   427   431   431
+   1011:   512   510  1020   431   431   431
+   1100:   512   395  1020   431   432   431
+   1101:   512   501  1020   431   432   431
+   1110:   512     0  1019   427   431   431
+   1111:   512   510  1020   431   432   431
+[right-up]
+   free:   512   512  1020   437   437   437
+   0000:   512   309  1020   431   431   431
+   0001:   512   100  1020   429   431   430
+   0010:   512     0  1020   427   431   430
+   0011:   512   512  1020   431   431   430
+   0100:   512   301  1020   430   431   430
+   0101:   512   100  1020   429   431   430
+   0110:   512     0  1019   427   431   430
+   0111:   512   512  1020   431   431   430
+   1000:   512   300  1019   430   431   430
+   1001:   512   100  1020   429   431   431
+   1010:   512     0  1020   427   431   430
+   1011:   512   512  1019   431   431   431
+   1100:   512   300  1019   430   431   430
+   1101:   512    99  1020   429   431   430
+   1110:   512     0  1020   426   431   430
+   1111:   512   512  1020   431   431   430
+[right-right]
+   free:   512   947  1020   437   438   437
+   0000:   512   384  1019   431   432   431
+   0001:   512   499  1020   431   432   431
+   0010:   512     0  1020   427   431   431
+   0011:   512   947  1020   431   431   431
+   0100:   512   400  1020   431   432   431
+   0101:   512   499  1020   431   432   431
+   0110:   512     0  1020   428   431   431
+   0111:   512   948  1019   431   431   431
+   1000:   512   402  1020   431   432   431
+   1001:   512   499  1020   431   431   431
+   1010:   512     0  1020   428   432   431
+   1011:   512   948  1020   431   432   431
+   1100:   512   403  1020   431   432   431
+   1101:   512   499  1020   431   432   431
+   1110:   512     0  1020   427   431   431
+   1111:   512   948  1019   431   431   431
+
+----- /proc/asound/cards -----
+0 [rk817int       ]: simple-card - rk817_int
+                      rk817_int
+
+----- mixer controls -----
+Simple mixer control 'Master',0
+Simple mixer control 'Mic Capture Gain',0
+Simple mixer control 'Playback Mux',0
+
+----- route -> speaker -----
+numid=5,iface=MIXER,name='Playback Mux'
+  ; type=ENUMERATED,access=rw------,values=1,items=2
+  ; Item #0 'HP'
+  ; Item #1 'SPK'
+  : values=1
+
+----- sdio devices -----
+mmc1:0001:1 vendor=0x0296 device=0x5348 driver=rk915_sdio
+mmc1:0001:2 vendor=0x0296 device=0x5348 driver=none
+
+----- usb devices -----
+Bus 001 Device 001: ID 1d6b:0002 Linux Foundation 2.0 root hub
+
+----- power supplies -----
+OF_NAME=charger OF_FULLNAME=/i2c@ff180000/pmic@20/charger POWER_SUPPLY_NAME=battery POWER_SUPPLY_STATUS=Discharging POWER_SUPPLY_PRESENT=1 POWER_SUPPLY_CAPACITY=63
+OF_NAME=charger OF_FULLNAME=/i2c@ff180000/pmic@20/charger POWER_SUPPLY_NAME=rk817-charger POWER_SUPPLY_ONLINE=0
+
+----- memory (free -m) at end -----
+total        used        free      shared  buff/cache   available
+Mem:             973         243         693           7         131         730
+Swap:            486           0         486
+
+----- meminfo -----
+MemTotal:         997284 kB
+MemFree:          709976 kB
+MemAvailable:     748056 kB
+Buffers:           12044 kB
+Cached:           109752 kB
+SwapCached:            0 kB
+Active:           172448 kB
+Inactive:          28212 kB
+Active(anon):      86508 kB
+Inactive(anon):        0 kB
+Active(file):      85940 kB
+Inactive(file):    28212 kB
+Unevictable:        4052 kB
+Mlocked:               0 kB
+SwapTotal:        498172 kB
+SwapFree:         498172 kB
+Dirty:                 8 kB
+Writeback:             0 kB
+AnonPages:         82916 kB
+Mapped:            42804 kB
+Shmem:              7696 kB
+KReclaimable:      13008 kB
+Slab:              32848 kB
+SReclaimable:      13008 kB
+SUnreclaim:        19840 kB
+KernelStack:        2080 kB
+PageTables:         1412 kB
+SecPageTables:        16 kB
+NFS_Unstable:          0 kB
+Bounce:                0 kB
+WritebackTmp:          0 kB
+CommitLimit:      996812 kB
+Committed_AS:     153920 kB
+VmallocTotal:   135288315904 kB
+VmallocUsed:       14244 kB
+VmallocChunk:          0 kB
+Percpu:              944 kB
+HardwareCorrupted:     0 kB
+AnonHugePages:     32768 kB
+ShmemHugePages:        0 kB
+ShmemPmdMapped:        0 kB
+FileHugePages:         0 kB
+FilePmdMapped:         0 kB
+CmaTotal:          32768 kB
+CmaFree:           31616 kB
+Balloon:               0 kB
+GPUActive:             0 kB
+GPUReclaim:            0 kB
+HugePages_Total:       0
+HugePages_Free:        0
+HugePages_Rsvd:        0
+HugePages_Surp:        0
+Hugepagesize:       2048 kB
+Hugetlb:               0 kB
+
+----- dmesg (errors/warnings) -----
+[    0.004518] cacheinfo: Unable to detect cache hierarchy for CPU 0
+[    0.507577] rockchip-thermal ff280000.tsadc: Missing tshut mode property, using default (cru)
+[    0.507624] rockchip-thermal ff280000.tsadc: Missing tshut-polarity property, using default (low)
+[    0.585921] panel-generic-dsi ff450000.dsi.0: supply vdd not found, using dummy regulator
+[    1.564450] dwc2 ff300000.usb: supply vusb_d not found, using dummy regulator
+[    1.564674] dwc2 ff300000.usb: supply vusb_a not found, using dummy regulator
+[    1.704734] rockchip-i2s ff070000.i2s: using zero-initialized flat cache, this may cause unexpected behavior
+[    2.874267] dw-apb-uart ff178000.serial: forbid DMA for kernel console
+[    7.301714] gpio-vibrator vibrator: supply vcc not found, using dummy regulator
+[    7.373876] rk915: loading out-of-tree module taints kernel.
+[    7.673647] rocknix-singleadc-joypad joypad: saradc channels[2]!
+[    8.716171] dwc2 ff300000.usb: dwc2_core_reset: HANG! Soft Reset timeout GRSTCTL_CSFTRST
+[   12.114097] rocknix-singleadc-joypad joypad: saradc channels[2]!
+[  145.841625] rocknix-singleadc-joypad joypad: saradc channels[2]!
+[  147.268721] rocknix-singleadc-joypad joypad: saradc channels[2]!
+[  156.154110] gpio-vibrator vibrator: supply vcc not found, using dummy regulator
+
+----- dmesg (full) -----
+[    0.000000] Booting Linux on physical CPU 0x0000000000 [0x410fd042]
+[    0.000000] Linux version 7.1.2-r36ultra (root@RTX-5060) (aarch64-linux-gnu-gcc (Ubuntu 15.2.0-16ubuntu1) 15.2.0, GNU ld (GNU Binutils for Ubuntu) 2.46) #r36u1 SMP PREEMPT Tue Dec 15 01:13:54 +04 2026
+[    0.000000] Machine model: R36 Ultra
+[    0.000000] Reserved memory: created CMA memory pool at 0x000000003e000000, size 32 MiB
+[    0.000000] OF: reserved mem: initialized node linux,cma, compatible id shared-dma-pool
+[    0.000000] OF: reserved mem: 0x000000003e000000..0x000000003fffffff (32768 KiB) map reusable linux,cma
+[    0.000000] psci: probing for conduit method from DT.
+[    0.000000] psci: PSCIv1.1 detected in firmware.
+[    0.000000] psci: Using standard PSCI v0.2 function IDs
+[    0.000000] psci: Trusted OS migration not required
+[    0.000000] psci: SMC Calling Convention v1.2
+[    0.000000] Zone ranges:
+[    0.000000]   DMA      [mem 0x0000000000200000-0x000000003fffffff]
+[    0.000000]   DMA32    empty
+[    0.000000]   Normal   empty
+[    0.000000] Movable zone start for each node
+[    0.000000] Early memory node ranges
+[    0.000000]   node   0: [mem 0x0000000000200000-0x00000000083fffff]
+[    0.000000]   node   0: [mem 0x0000000008c00000-0x000000003fffffff]
+[    0.000000] Initmem setup node 0 [mem 0x0000000000200000-0x000000003fffffff]
+[    0.000000] On node 0, zone DMA: 512 pages in unavailable ranges
+[    0.000000] On node 0, zone DMA: 2048 pages in unavailable ranges
+[    0.000000] percpu: Embedded 23 pages/cpu s53976 r8192 d32040 u94208
+[    0.000000] pcpu-alloc: s53976 r8192 d32040 u94208 alloc=23*4096
+[    0.000000] pcpu-alloc: [0] 0 [0] 1 [0] 2 [0] 3 
+[    0.000000] Detected VIPT I-cache on CPU0
+[    0.000000] alternatives: applying boot alternatives
+[    0.000000] Kernel command line: root=PARTUUID=36ab1e01-02 rootwait rw fsck.repair=yes console=ttyS2,1500000 console=tty0 fbcon=font:TER16x32 consoleblank=0 quiet loglevel=3
+[    0.000000] printk: log buffer data + meta data: 131072 + 458752 = 589824 bytes
+[    0.000000] Dentry cache hash table entries: 131072 (order: 8, 1048576 bytes, linear)
+[    0.000000] Inode-cache hash table entries: 65536 (order: 7, 524288 bytes, linear)
+[    0.000000] software IO TLB: SWIOTLB bounce buffer size adjusted to 0MB
+[    0.000000] software IO TLB: area num 4.
+[    0.000000] software IO TLB: mapped [mem 0x000000003ca80000-0x000000003cb80000] (1MB)
+[    0.000000] Built 1 zonelists, mobility grouping on.  Total pages: 259584
+[    0.000000] mem auto-init: stack:off, heap alloc:off, heap free:off
+[    0.000000] SLUB: HWalign=64, Order=0-3, MinObjects=0, CPUs=4, Nodes=1
+[    0.000000] rcu: Hierarchical RCU implementation.
+[    0.000000] 	Trampoline variant of Tasks RCU enabled.
+[    0.000000] 	Tracing variant of Tasks RCU enabled.
+[    0.000000] rcu: RCU calculated value of scheduler-enlistment delay is 30 jiffies.
+[    0.000000] RCU Tasks: Setting shift to 2 and lim to 1 rcu_task_cb_adjust=1 rcu_task_cpu_ids=4.
+[    0.000000] NR_IRQS: 64, nr_irqs: 64, preallocated irqs: 0
+[    0.000000] Root IRQ handler: gic_handle_irq
+[    0.000000] GIC: Using split EOI/Deactivate mode
+[    0.000000] rcu: srcu_init: Setting srcu_struct sizes based on contention.
+[    0.000000] arch_timer: cp15 timer running at 24.00MHz (phys).
+[    0.000000] clocksource: arch_sys_counter: mask: 0xffffffffffffff max_cycles: 0x588fe9dc0, max_idle_ns: 440795202592 ns
+[    0.000001] sched_clock: 56 bits at 24MHz, resolution 41ns, wraps every 4398046511097ns
+[    0.001392] Console: colour dummy device 80x25
+[    0.001431] printk: legacy console [tty0] enabled
+[    0.001605] Calibrating delay loop (skipped), value calculated using timer frequency.. 48.00 BogoMIPS (lpj=80000)
+[    0.001637] pid_max: default: 32768 minimum: 301
+[    0.002174] Mount-cache hash table entries: 2048 (order: 2, 16384 bytes, linear)
+[    0.002207] Mountpoint-cache hash table entries: 2048 (order: 2, 16384 bytes, linear)
+[    0.002846] VFS: Finished mounting rootfs on nullfs
+[    0.004518] cacheinfo: Unable to detect cache hierarchy for CPU 0
+[    0.006957] rcu: Hierarchical SRCU implementation.
+[    0.006990] rcu: 	Max phase no-delay instances is 1000.
+[    0.007473] Timer migration: 1 hierarchy levels; 8 children per group; 1 crossnode level
+[    0.008910] smp: Bringing up secondary CPUs ...
+[    0.017837] Detected VIPT I-cache on CPU1
+[    0.018033] CPU1: Booted secondary processor 0x0000000001 [0x410fd042]
+[    0.027193] Detected VIPT I-cache on CPU2
+[    0.027375] CPU2: Booted secondary processor 0x0000000002 [0x410fd042]
+[    0.036518] Detected VIPT I-cache on CPU3
+[    0.036703] CPU3: Booted secondary processor 0x0000000003 [0x410fd042]
+[    0.036960] smp: Brought up 1 node, 4 CPUs
+[    0.036995] SMP: Total of 4 processors activated.
+[    0.037006] CPU: All CPU(s) started at EL2
+[    0.037018] CPU features: detected: 32-bit EL0 Support
+[    0.037031] CPU features: detected: CRC32 instructions
+[    0.037055] CPU features: detected: PMUv3
+[    0.037146] alternatives: applying system-wide alternatives
+[    0.038614] Memory: 959008K/1038336K available (13184K kernel code, 1284K rwdata, 4236K rodata, 1856K init, 384K bss, 42908K reserved, 32768K cma-reserved)
+[    0.040356] devtmpfs: initialized
+[    0.059898] clocksource: jiffies: mask: 0xffffffff max_cycles: 0xffffffff, max_idle_ns: 6370867519511994 ns
+[    0.059977] posixtimers hash table entries: 2048 (order: 3, 32768 bytes, linear)
+[    0.060099] futex hash table entries: 1024 (65536 bytes on 1 NUMA nodes, total 64 KiB, linear).
+[    0.061405] 27488 pages in range for non-PLT usage
+[    0.061445] 519008 pages in range for PLT usage
+[    0.062792] regulator-dummy: 2147483647 mW budget, enabled
+[    0.069274] NET: Registered PF_NETLINK/PF_ROUTE protocol family
+[    0.071587] DMA: preallocated 128 KiB GFP_KERNEL|GFP_DMA pool for atomic allocations
+[    0.075330] thermal_sys: Registered thermal governor 'fair_share'
+[    0.075360] thermal_sys: Registered thermal governor 'step_wise'
+[    0.075375] thermal_sys: Registered thermal governor 'power_allocator'
+[    0.075548] cpuidle: using governor ladder
+[    0.075621] cpuidle: using governor menu
+[    0.075908] hw-breakpoint: found 6 breakpoint and 4 watchpoint registers.
+[    0.076139] ASID allocator initialised with 65536 entries
+[    0.076488] Serial: AMBA PL011 UART driver
+[    0.096857] /dsi@ff450000: Fixed dependency cycle(s) with /dsi@ff450000/panel@0
+[    0.097217] /dsi@ff450000/panel@0: Fixed dependency cycle(s) with /dsi@ff450000
+[    0.097774] /dsi@ff450000: Fixed dependency cycle(s) with /vop@ff460000
+[    0.097944] /vop@ff460000: Fixed dependency cycle(s) with /dsi@ff450000
+[    0.118977] rockchip-gpio ff040000.gpio: probed /pinctrl/gpio@ff040000
+[    0.120515] rockchip-gpio ff250000.gpio: probed /pinctrl/gpio@ff250000
+[    0.122016] rockchip-gpio ff260000.gpio: probed /pinctrl/gpio@ff260000
+[    0.123636] rockchip-gpio ff270000.gpio: probed /pinctrl/gpio@ff270000
+[    0.134007] HugeTLB: registered 1.00 GiB page size, pre-allocated 0 pages
+[    0.134044] HugeTLB: 0 KiB vmemmap can be freed for a 1.00 GiB page
+[    0.134062] HugeTLB: registered 32.0 MiB page size, pre-allocated 0 pages
+[    0.134073] HugeTLB: 0 KiB vmemmap can be freed for a 32.0 MiB page
+[    0.134089] HugeTLB: registered 2.00 MiB page size, pre-allocated 0 pages
+[    0.134101] HugeTLB: 0 KiB vmemmap can be freed for a 2.00 MiB page
+[    0.134117] HugeTLB: registered 64.0 KiB page size, pre-allocated 0 pages
+[    0.134128] HugeTLB: 0 KiB vmemmap can be freed for a 64.0 KiB page
+[    0.137206] raid6: skipped pq benchmark and selected neonx8
+[    0.137244] raid6: using neon recovery algorithm
+[    0.138494] iommu: Default domain type: Translated
+[    0.138532] iommu: DMA domain TLB invalidation policy: strict mode
+[    0.139220] vcc5v0_sys: 5000 mV 2147483647 mW budget, enabled
+[    0.139609] reg-fixed-voltage vccsys: vcc5v0_sys supplying 5000000uV
+[    0.140583] SCSI subsystem initialized
+[    0.141056] usbcore: registered new interface driver usbfs
+[    0.141152] usbcore: registered new interface driver hub
+[    0.141231] usbcore: registered new device driver usb
+[    0.142125] mc: Linux media interface: v0.10
+[    0.142266] videodev: Linux video capture interface: v2.00
+[    0.142416] pps_core: LinuxPPS API ver. 1 registered
+[    0.142432] pps_core: Software ver. 5.3.6 - Copyright 2005-2007 Rodolfo Giometti <giometti@linux.it>
+[    0.142465] PTP clock support registered
+[    0.142560] EDAC MC: Ver: 3.0.0
+[    0.144109] Advanced Linux Sound Architecture Driver Initialized.
+[    0.146739] clocksource: Switched to clocksource arch_sys_counter
+[    0.147359] VFS: Disk quotas dquot_6.6.0
+[    0.147428] VFS: Dquot-cache hash table entries: 512 (order 0, 4096 bytes)
+[    0.166586] NET: Registered PF_INET protocol family
+[    0.167047] IP idents hash table entries: 16384 (order: 5, 131072 bytes, linear)
+[    0.169837] tcp_listen_portaddr_hash hash table entries: 512 (order: 1, 8192 bytes, linear)
+[    0.169894] Table-perturb hash table entries: 65536 (order: 6, 262144 bytes, linear)
+[    0.169935] TCP established hash table entries: 8192 (order: 4, 65536 bytes, linear)
+[    0.170168] TCP bind hash table entries: 8192 (order: 6, 262144 bytes, linear)
+[    0.170575] TCP: Hash tables configured (established 8192 bind 8192)
+[    0.170806] UDP hash table entries: 512 (order: 3, 32768 bytes, linear)
+[    0.171263] NET: Registered PF_UNIX/PF_LOCAL protocol family
+[    0.172230] RPC: Registered named UNIX socket transport module.
+[    0.172260] RPC: Registered udp transport module.
+[    0.172271] RPC: Registered tcp transport module.
+[    0.172281] RPC: Registered tcp-with-tls transport module.
+[    0.172291] RPC: Registered tcp NFSv4.1 backchannel transport module.
+[    0.174956] Initialise system trusted keyrings
+[    0.175468] workingset: timestamp_bits=46 (anon: 42) max_order=18 bucket_order=0 (anon: 0)
+[    0.176829] squashfs: version 4.0 (2009/01/31) Phillip Lougher
+[    0.178405] fuse: init (API version 7.45)
+[    0.179870] cryptd: max_cpu_qlen set to 1000
+[    0.326826] NET: Registered PF_ALG protocol family
+[    0.326888] Key type asymmetric registered
+[    0.326904] Asymmetric key parser 'x509' registered
+[    0.326916] Asymmetric key parser 'pkcs8' registered
+[    0.327104] Block layer SCSI generic (bsg) driver version 0.4 loaded (major 243)
+[    0.327130] io scheduler mq-deadline registered
+[    0.327144] io scheduler kyber registered
+[    0.327241] io scheduler bfq registered
+[    0.327334] xor: measuring software checksum speed
+[    0.330790]    neon            :   953 MB/sec
+[    0.334049]    32regs          :  1012 MB/sec
+[    0.337308]    8regs           :  1011 MB/sec
+[    0.337323] xor: using function: 32regs (1012 MB/sec)
+[    0.340001] phy phy-ff2e0000.phy.0: Looking up phy-supply from device node /phy@ff2e0000
+[    0.340417] phy phy-ff2e0000.phy.0: Looking up phy-supply property in node /phy@ff2e0000 failed
+[    0.342671] phy phy-ff2c0000.syscon:usb2phy@100.1: Looking up phy-supply from device node /syscon@ff2c0000/usb2phy@100/host-port
+[    0.342735] phy phy-ff2c0000.syscon:usb2phy@100.1: Looking up phy-supply property in node /syscon@ff2c0000/usb2phy@100/host-port failed
+[    0.343702] phy phy-ff2c0000.syscon:usb2phy@100.2: Looking up phy-supply from device node /syscon@ff2c0000/usb2phy@100/otg-port
+[    0.343772] phy phy-ff2c0000.syscon:usb2phy@100.2: Looking up phy-supply property in node /syscon@ff2c0000/usb2phy@100/otg-port failed
+[    0.352718] ledtrig-cpu: registered to indicate activity on CPUs
+[    0.353347] pwm-backlight backlight: Looking up power-supply from device node /backlight
+[    0.353462] pwm-backlight backlight: Looking up power-supply property in node /backlight failed
+[    0.361407] dma-pl330 ff240000.dma-controller: Loaded driver for PL330 DMAC-241330
+[    0.361454] dma-pl330 ff240000.dma-controller: 	DBUFF-128x8bytes Num_Chans-8 Num_Peri-32 Num_Events-16
+[    0.364660] Serial: 8250/16550 driver, 5 ports, IRQ sharing enabled
+[    0.371046] printk: legacy console [ttyS2] disabled
+[    0.371882] ff178000.serial: ttyS2 at MMIO 0xff178000 (irq = 24, base_baud = 6250000) is a 16550A
+[    0.372106] printk: legacy console [ttyS2] enabled
+[    0.377008] platform ff442000.video-codec: Adding to iommu group 0
+[    0.379137] platform ff460000.vop: Adding to iommu group 1
+[    0.385730] phy phy-ff450000.dsi.3: Looking up phy-supply from device node /dsi@ff450000
+[    0.385817] phy phy-ff450000.dsi.3: Looking up phy-supply property in node /dsi@ff450000 failed
+[    0.386486] /dsi@ff450000: Fixed dependency cycle(s) with /dsi@ff450000/panel@0
+[    0.386891] /dsi@ff450000/panel@0: Fixed dependency cycle(s) with /dsi@ff450000
+[    0.415239] loop: module loaded
+[    0.421831] VFIO - User Level meta-driver version: 0.3
+[    0.424359] usbcore: registered new interface driver cdc_acm
+[    0.424393] cdc_acm: USB Abstract Control Model driver for USB modems and ISDN adapters
+[    0.424895] mousedev: PS/2 mouse device common for all mice
+[    0.426995] i2c_dev: i2c /dev entries driver
+[    0.428893] /i2c@ff180000/pmic@20: Fixed dependency cycle(s) with /i2c@ff180000/pmic@20/regulators/DCDC_REG4
+[    0.446638] vdd_logic: will resolve supply early: vcc1
+[    0.446685] regulator regulator.2: Looking up vcc1-supply from device node /i2c@ff180000/pmic@20/regulators/DCDC_REG1
+[    0.446801] regulator regulator.2: Looking up vcc1-supply property in node /i2c@ff180000/pmic@20/regulators/DCDC_REG1 failed
+[    0.446847] rk808-regulator rk808-regulator.1.auto: Looking up vcc1-supply from device node /i2c@ff180000/pmic@20
+[    0.447055] vdd_logic: supplied by vcc5v0_sys
+[    0.447088] vcc5v0_sys: could not add device link regulator.2: -ENOENT
+[    0.448679] vdd_logic: 950 <--> 1350 mV at 1100 mV 2147483647 mW budget, enabled
+[    0.449326] vdd_arm: will resolve supply early: vcc2
+[    0.449352] regulator regulator.3: Looking up vcc2-supply from device node /i2c@ff180000/pmic@20/regulators/DCDC_REG2
+[    0.449403] regulator regulator.3: Looking up vcc2-supply property in node /i2c@ff180000/pmic@20/regulators/DCDC_REG2 failed
+[    0.449446] rk808-regulator rk808-regulator.1.auto: Looking up vcc2-supply from device node /i2c@ff180000/pmic@20
+[    0.449488] vdd_arm: supplied by vcc5v0_sys
+[    0.449513] vcc5v0_sys: could not add device link regulator.3: -ENOENT
+[    0.451165] vdd_arm: 850 <--> 1350 mV at 1100 mV 2147483647 mW budget, enabled
+[    0.451723] vcc_ddr: will resolve supply early: vcc3
+[    0.451748] regulator regulator.4: Looking up vcc3-supply from device node /i2c@ff180000/pmic@20/regulators/DCDC_REG3
+[    0.451797] regulator regulator.4: Looking up vcc3-supply property in node /i2c@ff180000/pmic@20/regulators/DCDC_REG3 failed
+[    0.451840] rk808-regulator rk808-regulator.1.auto: Looking up vcc3-supply from device node /i2c@ff180000/pmic@20
+[    0.451884] vcc_ddr: supplied by vcc5v0_sys
+[    0.451910] vcc5v0_sys: could not add device link regulator.4: -ENOENT
+[    0.452892] vcc_ddr: at 500 mV 2147483647 mW budget, enabled
+[    0.453522] vcc_3v0: will resolve supply early: vcc4
+[    0.453549] regulator regulator.5: Looking up vcc4-supply from device node /i2c@ff180000/pmic@20/regulators/DCDC_REG4
+[    0.453598] regulator regulator.5: Looking up vcc4-supply property in node /i2c@ff180000/pmic@20/regulators/DCDC_REG4 failed
+[    0.453641] rk808-regulator rk808-regulator.1.auto: Looking up vcc4-supply from device node /i2c@ff180000/pmic@20
+[    0.453686] vcc_3v0: supplied by vcc5v0_sys
+[    0.453713] vcc5v0_sys: could not add device link regulator.5: -ENOENT
+[    0.454937] vcc_3v0: 3000 mV 2147483647 mW budget, enabled
+[    0.455483] vcc_1v0: will resolve supply early: vcc5
+[    0.455508] regulator regulator.6: Looking up vcc5-supply from device node /i2c@ff180000/pmic@20/regulators/LDO_REG1
+[    0.455557] regulator regulator.6: Looking up vcc5-supply property in node /i2c@ff180000/pmic@20/regulators/LDO_REG1 failed
+[    0.455600] rk808-regulator rk808-regulator.1.auto: Looking up vcc5-supply from device node /i2c@ff180000/pmic@20
+[    0.455643] vcc_1v0: supplied by vcc5v0_sys
+[    0.455668] vcc5v0_sys: could not add device link regulator.6: -ENOENT
+[    0.457156] vcc_1v0: 1000 mV 2147483647 mW budget, enabled
+[    0.457711] vcc1v8_soc: will resolve supply early: vcc5
+[    0.457736] regulator regulator.7: Looking up vcc5-supply from device node /i2c@ff180000/pmic@20/regulators/LDO_REG2
+[    0.457785] regulator regulator.7: Looking up vcc5-supply property in node /i2c@ff180000/pmic@20/regulators/LDO_REG2 failed
+[    0.457827] rk808-regulator rk808-regulator.1.auto: Looking up vcc5-supply from device node /i2c@ff180000/pmic@20
+[    0.457871] vcc1v8_soc: supplied by vcc5v0_sys
+[    0.457897] vcc5v0_sys: could not add device link regulator.7: -ENOENT
+[    0.459419] vcc1v8_soc: 1800 mV 2147483647 mW budget, enabled
+[    0.459954] vcc1v0_soc: will resolve supply early: vcc5
+[    0.459979] regulator regulator.8: Looking up vcc5-supply from device node /i2c@ff180000/pmic@20/regulators/LDO_REG3
+[    0.460028] regulator regulator.8: Looking up vcc5-supply property in node /i2c@ff180000/pmic@20/regulators/LDO_REG3 failed
+[    0.460138] rk808-regulator rk808-regulator.1.auto: Looking up vcc5-supply from device node /i2c@ff180000/pmic@20
+[    0.460186] vcc1v0_soc: supplied by vcc5v0_sys
+[    0.460213] vcc5v0_sys: could not add device link regulator.8: -ENOENT
+[    0.461689] vcc1v0_soc: 1000 mV 2147483647 mW budget, enabled
+[    0.462253] vcc3v0_pmu: will resolve supply early: vcc6
+[    0.462279] regulator regulator.9: Looking up vcc6-supply from device node /i2c@ff180000/pmic@20/regulators/LDO_REG4
+[    0.462328] regulator regulator.9: Looking up vcc6-supply property in node /i2c@ff180000/pmic@20/regulators/LDO_REG4 failed
+[    0.462370] rk808-regulator rk808-regulator.1.auto: Looking up vcc6-supply from device node /i2c@ff180000/pmic@20
+[    0.462414] vcc3v0_pmu: supplied by vcc5v0_sys
+[    0.462440] vcc5v0_sys: could not add device link regulator.9: -ENOENT
+[    0.463930] vcc3v0_pmu: 3000 mV 2147483647 mW budget, enabled
+[    0.464519] vccio_sd: will resolve supply early: vcc6
+[    0.464545] regulator regulator.10: Looking up vcc6-supply from device node /i2c@ff180000/pmic@20/regulators/LDO_REG5
+[    0.464595] regulator regulator.10: Looking up vcc6-supply property in node /i2c@ff180000/pmic@20/regulators/LDO_REG5 failed
+[    0.464637] rk808-regulator rk808-regulator.1.auto: Looking up vcc6-supply from device node /i2c@ff180000/pmic@20
+[    0.464681] vccio_sd: supplied by vcc5v0_sys
+[    0.464710] vcc5v0_sys: could not add device link regulator.10: -ENOENT
+[    0.466493] vccio_sd: 1800 <--> 3300 mV at 3000 mV 2147483647 mW budget, enabled
+[    0.467954] vcc_sd: 1800 <--> 3300 mV at 3000 mV 2147483647 mW budget, enabled
+[    0.468339] regulator regulator.11: Looking up vcc6-supply from device node /i2c@ff180000/pmic@20/regulators/LDO_REG6
+[    0.468391] regulator regulator.11: Looking up vcc6-supply property in node /i2c@ff180000/pmic@20/regulators/LDO_REG6 failed
+[    0.468435] rk808-regulator rk808-regulator.1.auto: Looking up vcc6-supply from device node /i2c@ff180000/pmic@20
+[    0.468480] vcc_sd: supplied by vcc5v0_sys
+[    0.468705] vcc2v8_dvp: will resolve supply early: vcc7
+[    0.468728] regulator regulator.12: Looking up vcc7-supply from device node /i2c@ff180000/pmic@20/regulators/LDO_REG7
+[    0.468776] regulator regulator.12: Looking up vcc7-supply property in node /i2c@ff180000/pmic@20/regulators/LDO_REG7 failed
+[    0.468818] rk808-regulator rk808-regulator.1.auto: Looking up vcc7-supply from device node /i2c@ff180000/pmic@20
+[    0.468863] vcc2v8_dvp: supplied by vcc_3v0
+[    0.469042] vcc_3v0: could not add device link regulator.12: -ENOENT
+[    0.469258] vcc2v8_dvp: Bringing 600000uV into 1800000-1800000uV
+[    0.471536] vcc2v8_dvp: 1800 <--> 3300 mV at 1800 mV 2147483647 mW budget, enabled
+[    0.472120] vcc3v0_dvp: will resolve supply early: vcc7
+[    0.472146] regulator regulator.13: Looking up vcc7-supply from device node /i2c@ff180000/pmic@20/regulators/LDO_REG8
+[    0.472196] regulator regulator.13: Looking up vcc7-supply property in node /i2c@ff180000/pmic@20/regulators/LDO_REG8 failed
+[    0.472239] rk808-regulator rk808-regulator.1.auto: Looking up vcc7-supply from device node /i2c@ff180000/pmic@20
+[    0.472285] vcc3v0_dvp: supplied by vcc_3v0
+[    0.472463] vcc_3v0: could not add device link regulator.13: -ENOENT
+[    0.472679] vcc3v0_dvp: Bringing 600000uV into 3000000-3000000uV
+[    0.474960] vcc3v0_dvp: 3000 mV 2147483647 mW budget, enabled
+[    0.475576] vdd1v5_dvp: will resolve supply early: vcc7
+[    0.475603] regulator regulator.14: Looking up vcc7-supply from device node /i2c@ff180000/pmic@20/regulators/LDO_REG9
+[    0.475653] regulator regulator.14: Looking up vcc7-supply property in node /i2c@ff180000/pmic@20/regulators/LDO_REG9 failed
+[    0.475695] rk808-regulator rk808-regulator.1.auto: Looking up vcc7-supply from device node /i2c@ff180000/pmic@20
+[    0.475742] vdd1v5_dvp: supplied by vcc_3v0
+[    0.475926] vcc_3v0: could not add device link regulator.14: -ENOENT
+[    0.476138] vdd1v5_dvp: Bringing 600000uV into 1500000-1500000uV
+[    0.478287] vdd1v5_dvp: 1500 mV 2147483647 mW budget, enabled
+[    0.478887] usb_midu: will resolve supply early: vcc8
+[    0.478914] regulator regulator.15: Looking up vcc8-supply from device node /i2c@ff180000/pmic@20/regulators/BOOST
+[    0.478963] regulator regulator.15: Looking up vcc8-supply property in node /i2c@ff180000/pmic@20/regulators/BOOST failed
+[    0.479005] rk808-regulator rk808-regulator.1.auto: Looking up vcc8-supply from device node /i2c@ff180000/pmic@20
+[    0.479052] usb_midu: supplied by vcc5v0_sys
+[    0.479081] vcc5v0_sys: could not add device link regulator.15: -ENOENT
+[    0.479295] usb_midu: Bringing 4700000uV into 4900000-4900000uV
+[    0.481195] usb_midu: 4900 <--> 5400 mV at 4900 mV 2147483647 mW budget, enabled
+[    0.481836] OTG_SWITCH: 2147483647 mW budget, disabled
+[    0.482027] rk808-regulator rk808-regulator.1.auto: Looking up vcc9-supply from device node /i2c@ff180000/pmic@20
+[    0.482120] rk808-regulator rk808-regulator.1.auto: Looking up vcc9-supply property in node /i2c@ff180000/pmic@20 failed
+[    0.482185] OTG_SWITCH: supplied by regulator-dummy
+[    0.485195] input: rk805 pwrkey as /devices/platform/ff180000.i2c/i2c-0/0-0020/rk805-pwrkey.2.auto/input/input0
+[    0.490760] rk808-rtc rk808-rtc.3.auto: registered as rtc0
+[    0.491666] rk808-rtc rk808-rtc.3.auto: setting system clock to 2026-12-25T21:29:26 UTC (1798234166)
+[    0.502556] rk817-charger rk817-charger.6.auto: boot: counter 1810988 uAh, saved soc 65635, fcc 2832 mAh, battery 3840040 uV, off_cnt 2
+[    0.507577] rockchip-thermal ff280000.tsadc: Missing tshut mode property, using default (cru)
+[    0.507624] rockchip-thermal ff280000.tsadc: Missing tshut-polarity property, using default (low)
+[    0.510880] cpu cpu0: Looking up cpu-supply from device node /cpus/cpu@0
+[    0.515390] cpufreq: cpufreq_policy_online: CPU0: Running at unlisted initial frequency: 600000 kHz, changing to: 1008000 kHz
+[    0.515512] cpu cpu0: EM: OPP:1296000 is inefficient
+[    0.515652] cpu cpu0: EM: created perf domain
+[    0.521702] SMCCC: SOC_ID: ARCH_SOC_ID not implemented, skipping ....
+[    0.522035] dwmmc_rockchip ff370000.mmc: IDMAC supports 32-bit address mode.
+[    0.522106] dwmmc_rockchip ff370000.mmc: Using internal DMA controller.
+[    0.522122] dwmmc_rockchip ff370000.mmc: Version ID is 270a
+[    0.522172] hid: raw HID events driver (C) Jiri Kosina
+[    0.522199] dwmmc_rockchip ff370000.mmc: DW MMC controller at irq 55,32 bit host data width,256 deep fifo
+[    0.522219] dwmmc_rockchip ff370000.mmc: Looking up vmmc-supply from device node /mmc@ff370000
+[    0.522416] dwmmc_rockchip ff370000.mmc: Looking up vqmmc-supply from device node /mmc@ff370000
+[    0.522649] dwmmc_rockchip ff380000.mmc: IDMAC supports 32-bit address mode.
+[    0.522706] dwmmc_rockchip ff380000.mmc: Using internal DMA controller.
+[    0.522720] dwmmc_rockchip ff380000.mmc: Version ID is 270a
+[    0.522817] dwmmc_rockchip ff380000.mmc: DW MMC controller at irq 56,32 bit host data width,256 deep fifo
+[    0.522838] dwmmc_rockchip ff380000.mmc: Looking up vmmc-supply from device node /mmc@ff380000
+[    0.523018] dwmmc_rockchip ff370000.mmc: Looking up vqmmc2-supply from device node /mmc@ff370000
+[    0.523034] usbcore: registered new interface driver usbhid
+[    0.523040] usbhid: USB HID core driver
+[    0.523054] dwmmc_rockchip ff370000.mmc: Looking up vqmmc2-supply property in node /mmc@ff370000 failed
+[    0.523227] dwmmc_rockchip ff370000.mmc: Got CD GPIO
+[    0.523543] dwmmc_rockchip ff380000.mmc: Looking up vqmmc-supply from device node /mmc@ff380000
+[    0.524111] dwmmc_rockchip ff380000.mmc: Looking up vqmmc2-supply from device node /mmc@ff380000
+[    0.524166] dwmmc_rockchip ff380000.mmc: Looking up vqmmc2-supply property in node /mmc@ff380000 failed
+[    0.524325] dwmmc_rockchip ff380000.mmc: allocated mmc-pwrseq
+[    0.524352] mmc_host mmc1: card is non-removable.
+[    0.524414] px30-dmc dmc: Looking up center-supply from device node /dmc
+[    0.528489] rockchip-saradc ff288000.saradc: Looking up vref-supply from device node /saradc@ff288000
+[    0.531877] hw perfevents: enabled with armv8_cortex_a35 PMU driver, 7 (0,8000003f) counters available
+[    0.538913] NET: Registered PF_INET6 protocol family
+[    0.540575] Segment Routing with IPv6
+[    0.540659] In-situ OAM (IOAM) with IPv6
+[    0.540799] NET: Registered PF_PACKET protocol family
+[    0.540892] Key type dns_resolver registered
+[    0.541254] mmc_host mmc0: Bus speed = 400000Hz (req 400000Hz, actual 400000HZ div = 0)
+[    0.550555] registered taskstats version 1
+[    0.550800] Loading compiled-in X.509 certificates
+[    0.559900] Btrfs loaded, zoned=no, fsverity=no
+[    0.580346] rockchip-cpuinfo cpuinfo: SoC		: 33260000
+[    0.580385] rockchip-cpuinfo cpuinfo: Serial		: 2f1872fb069e854e
+[    0.580726] vcc_host: 5000 mV 2147483647 mW budget, disabled
+[    0.580857] rockchip-iodomain ff010000.syscon:io-domains: Looking up pmuio1-supply from device node /syscon@ff010000/io-domains
+[    0.580938] regulator regulator.17: Looking up vin-supply from device node /vcc_host
+[    0.580982] vcc_host: supplied by usb_midu
+[    0.581733] rockchip-iodomain ff010000.syscon:io-domains: Looking up pmuio2-supply from device node /syscon@ff010000/io-domains
+[    0.581826] reg-fixed-voltage vcc_host: vcc_host supplying 5000000uV
+[    0.582494] rockchip-iodomain ff140000.syscon:io-domains: Looking up vccio6-supply from device node /syscon@ff140000/io-domains
+[    0.582965] rockchip-iodomain ff140000.syscon:io-domains: Looking up vccio1-supply from device node /syscon@ff140000/io-domains
+[    0.583370] rockchip-iodomain ff140000.syscon:io-domains: Looking up vccio2-supply from device node /syscon@ff140000/io-domains
+[    0.583900] rockchip-iodomain ff140000.syscon:io-domains: Looking up vccio3-supply from device node /syscon@ff140000/io-domains
+[    0.584241] rockchip-iodomain ff140000.syscon:io-domains: Looking up vccio4-supply from device node /syscon@ff140000/io-domains
+[    0.584688] rockchip-iodomain ff140000.syscon:io-domains: Looking up vccio5-supply from device node /syscon@ff140000/io-domains
+[    0.585025] rockchip-iodomain ff140000.syscon:io-domains: Looking up vccio-oscgpi-supply from device node /syscon@ff140000/io-domains
+[    0.585048] rockchip-iodomain ff140000.syscon:io-domains: Looking up vccio-oscgpi-supply property in node /syscon@ff140000/io-domains failed
+[    0.585742] panel-generic-dsi ff450000.dsi.0: lanes 4, format 0, mode e03
+[    0.585856] panel-generic-dsi ff450000.dsi.0: Looking up vdd-supply from device node /dsi@ff450000/panel@0
+[    0.585880] panel-generic-dsi ff450000.dsi.0: Looking up vdd-supply property in node /dsi@ff450000/panel@0 failed
+[    0.585921] panel-generic-dsi ff450000.dsi.0: supply vdd not found, using dummy regulator
+[    0.586077] panel-generic-dsi ff450000.dsi.0: Looking up iovcc-supply from device node /dsi@ff450000/panel@0
+[    0.587631] rockchip-drm display-subsystem: bound ff460000.vop (ops 0xffff800080dce590)
+[    0.588139] rockchip-drm display-subsystem: bound ff450000.dsi (ops 0xffff800080dd4420)
+[    0.589428] [drm] Initialized rockchip 1.0.0 for display-subsystem on minor 0
+[    0.673003] mmc_host mmc0: Bus speed = 150000000Hz (req 150000000Hz, actual 150000000HZ div = 0)
+[    0.740373] mmc_host mmc1: Bus speed = 400000Hz (req 400000Hz, actual 400000HZ div = 0)
+[    0.785453] mmc_host mmc1: Bus speed = 50000000Hz (req 50000000Hz, actual 50000000HZ div = 0)
+[    0.790991] mmc1: new high speed SDIO card at address 0001
+[    0.827898] dwmmc_rockchip ff370000.mmc: Successfully tuned phase to 211
+[    0.828894] mmc0: new UHS-I speed SDR104 SDXC card at address aaaa
+[    0.830448] mmcblk0: mmc0:aaaa SR64G 59.5 GiB
+[    0.834571]  mmcblk0: p1 p2
+[    1.543612] Console: switching to colour frame buffer device 45x22
+[    1.562110] rockchip-drm display-subsystem: [drm] fb0: rockchipdrmfb frame buffer device
+[    1.564348] dwc2 ff300000.usb: Looking up vusb_d-supply from device node /usb@ff300000
+[    1.564403] dwc2 ff300000.usb: Looking up vusb_d-supply property in node /usb@ff300000 failed
+[    1.564450] dwc2 ff300000.usb: supply vusb_d not found, using dummy regulator
+[    1.564631] dwc2 ff300000.usb: Looking up vusb_a-supply from device node /usb@ff300000
+[    1.564650] dwc2 ff300000.usb: Looking up vusb_a-supply property in node /usb@ff300000 failed
+[    1.564674] dwc2 ff300000.usb: supply vusb_a not found, using dummy regulator
+[    1.564720] dwc2 ff300000.usb: Looking up vbus-supply from device node /usb@ff300000
+[    1.690460] dwc2 ff300000.usb: EPs: 10, dedicated fifos, 972 entries in SPRAM
+[    1.690800] dwc2 ff300000.usb: DWC OTG Controller
+[    1.690840] dwc2 ff300000.usb: new USB bus registered, assigned bus number 1
+[    1.690889] dwc2 ff300000.usb: irq 63, io mem 0xff300000
+[    1.691169] usb usb1: New USB device found, idVendor=1d6b, idProduct=0002, bcdDevice= 7.01
+[    1.691183] usb usb1: New USB device strings: Mfr=3, Product=2, SerialNumber=1
+[    1.691193] usb usb1: Product: DWC OTG Controller
+[    1.691202] usb usb1: Manufacturer: Linux 7.1.2-r36ultra dwc2_hsotg
+[    1.691211] usb usb1: SerialNumber: ff300000.usb
+[    1.692262] hub 1-0:1.0: USB hub found
+[    1.692327] hub 1-0:1.0: 1 port detected
+[    1.694051] input: adc-keys as /devices/platform/adc-keys/input/input1
+[    1.695425] px30-dmc dmc: Looking up center-supply from device node /dmc
+[    1.704734] rockchip-i2s ff070000.i2s: using zero-initialized flat cache, this may cause unexpected behavior
+[    1.717427] input: rk817_int Headphones as /devices/platform/rk817-sound/sound/card0/input2
+[    1.719576] clk: Disabling unused clocks
+[    1.719977] PM: genpd: Disabling unused power domains
+[    1.720099] ALSA device list:
+[    1.720113]   #0: rk817_int
+[    1.758726] EXT4-fs (mmcblk0p2): mounted filesystem f76af657-bc83-423e-8916-f080b9966842 r/w with ordered data mode. Quota mode: none.
+[    1.758950] VFS: Mounted root (ext4 filesystem) on device 179:2.
+[    1.760375] devtmpfs: mounted
+[    1.760868] VFS: Pivoted into new rootfs
+[    1.762903] Freeing unused kernel memory: 1856K
+[    1.763218] Run /sbin/init as init process
+[    1.763243]   with arguments:
+[    1.763257]     /sbin/init
+[    1.763265]   with environment:
+[    1.763271]     HOME=/
+[    1.763278]     TERM=linux
+[    2.233524] systemd[1]: systemd 259.9-0ubuntu0.1 running in system mode (+PAM +AUDIT +SELINUX +APPARMOR +IMA +IPE +SMACK +SECCOMP +GCRYPT -GNUTLS +OPENSSL +ACL +BLKID +CURL +ELFUTILS +FIDO2 +IDN2 -IDN +KMOD +LIBCRYPTSETUP +LIBCRYPTSETUP_PLUGINS +LIBFDISK +PCRE2 +PWQUALITY +P11KIT +QRENCODE +TPM2 +BZIP2 +LZ4 +XZ +ZLIB +ZSTD +BPF_FRAMEWORK +BTF -XKBCOMMON -UTMP +SYSVINIT +LIBARCHIVE)
+[    2.233823] systemd[1]: Detected architecture arm64.
+[    2.247906] systemd[1]: Initializing machine ID from random generator.
+[    2.267692] systemd[1]: Hostname set to <r36ultra>.
+[    2.769180] systemd[1]: bpf-restrict-fs: BPF LSM hook not enabled in the kernel, BPF LSM not supported.
+[    2.874267] dw-apb-uart ff178000.serial: forbid DMA for kernel console
+[    2.963097] zram: Added device: zram0
+[    3.832109] systemd[1]: Queued start job for default target graphical.target.
+[    3.863644] systemd[1]: Created slice system-modprobe.slice - Slice /system/modprobe.
+[    3.868625] systemd[1]: Created slice system-serial\x2dgetty.slice - Slice /system/serial-getty.
+[    3.872786] systemd[1]: Created slice system-systemd\x2dfsck.slice - Slice /system/systemd-fsck.
+[    3.877268] systemd[1]: Created slice system-systemd\x2dzram\x2dsetup.slice - Slice /system/systemd-zram-setup.
+[    3.879901] systemd[1]: Created slice user.slice - User and Session Slice.
+[    3.881306] systemd[1]: Started systemd-ask-password-console.path - Dispatch Password Requests to Console Directory Watch.
+[    3.881813] systemd[1]: Started systemd-ask-password-wall.path - Forward Password Requests to Wall Directory Watch.
+[    3.883673] systemd[1]: Set up automount proc-sys-fs-binfmt_misc.automount - Arbitrary Executable File Formats File System Automount Point.
+[    3.884148] systemd[1]: Expecting device dev-disk-by\x2dpartuuid-36ab1e01\x2d01.device - /dev/disk/by-partuuid/36ab1e01-01...
+[    3.884240] systemd[1]: Expecting device dev-ttyS2.device - /dev/ttyS2...
+[    3.884314] systemd[1]: Expecting device dev-zram0.device - /dev/zram0...
+[    3.884552] systemd[1]: Reached target imports.target - Image Downloads.
+[    3.884844] systemd[1]: Reached target paths.target - Path Units.
+[    3.884960] systemd[1]: Reached target remote-fs.target - Remote File Systems.
+[    3.885096] systemd[1]: Reached target slices.target - Slice Units.
+[    3.895547] systemd[1]: Listening on systemd-ask-password.socket - Query the User Interactively for a Password.
+[    3.903771] systemd[1]: Listening on systemd-creds.socket - Credential Encryption/Decryption.
+[    3.914345] systemd[1]: Listening on systemd-factory-reset.socket - Factory Reset Management.
+[    3.915794] systemd[1]: Listening on systemd-journald-dev-log.socket - Journal Socket (/dev/log).
+[    3.917234] systemd[1]: Listening on systemd-journald.socket - Journal Sockets.
+[    3.929634] systemd[1]: Listening on systemd-mute-console.socket - Console Output Muting Service Socket.
+[    3.931830] systemd[1]: Listening on systemd-networkd-varlink.socket - Network Management Varlink Socket.
+[    3.933206] systemd[1]: Listening on systemd-networkd.socket - Network Management Netlink Socket.
+[    3.933881] systemd[1]: systemd-pcrextend.socket - TPM PCR Measurements skipped, unmet condition check ConditionSecurity=measured-uki
+[    3.934177] systemd[1]: systemd-pcrlock.socket - Make TPM PCR Policy skipped, unmet condition check ConditionSecurity=measured-uki
+[    3.935337] systemd[1]: Listening on systemd-resolved-monitor.socket - Resolve Monitor Varlink Socket.
+[    3.936156] systemd[1]: Listening on systemd-resolved-varlink.socket - Resolve Service Varlink Socket.
+[    3.937496] systemd[1]: Listening on systemd-udevd-control.socket - udev Control Socket.
+[    3.938354] systemd[1]: Listening on systemd-udevd-kernel.socket - udev Kernel Socket.
+[    3.939160] systemd[1]: Listening on systemd-udevd-varlink.socket - udev Varlink Socket.
+[    3.949702] systemd[1]: Mounting dev-hugepages.mount - Huge Pages File System...
+[    3.959600] systemd[1]: Mounting dev-mqueue.mount - POSIX Message Queue File System...
+[    3.978002] systemd[1]: Mounting sys-kernel-debug.mount - Kernel Debug File System...
+[    3.979630] systemd[1]: sys-kernel-tracing.mount - Kernel Trace File System skipped, unmet condition check ConditionPathExists=/sys/kernel/tracing
+[    4.036584] systemd[1]: Starting systemd-journald.service - Journal Service...
+[    4.047106] systemd[1]: Starting kmod-static-nodes.service - Create List of Static Device Nodes...
+[    4.047422] systemd[1]: modprobe@configfs.service - Load Kernel Module configfs skipped, unmet condition check ConditionKernelModuleLoaded=!configfs
+[    4.053079] systemd[1]: Mounting sys-kernel-config.mount - Kernel Configuration File System...
+[    4.053529] systemd[1]: modprobe@drm.service - Load Kernel Module drm skipped, unmet condition check ConditionKernelModuleLoaded=!drm
+[    4.064135] systemd[1]: Starting modprobe@efi_pstore.service - Load Kernel Module efi_pstore...
+[    4.064645] systemd[1]: modprobe@fuse.service - Load Kernel Module fuse skipped, unmet condition check ConditionKernelModuleLoaded=!fuse
+[    4.073873] systemd[1]: Mounting sys-fs-fuse-connections.mount - FUSE Control File System...
+[    4.077558] systemd[1]: netplan-ovs-cleanup.service - OpenVSwitch configuration for cleanup skipped, unmet condition check ConditionFileIsExecutable=/usr/bin/ovs-vsctl
+[    4.078293] systemd[1]: systemd-fsck-root.service - File System Check on Root Device skipped, unmet condition check ConditionPathIsReadWrite=!/
+[    4.078654] systemd[1]: systemd-hibernate-clear.service - Clear Stale Hibernate Storage Info skipped, unmet condition check ConditionPathExists=/sys/firmware/efi/efivars/HibernateLocation-8cf2644b-4b0b-428f-9387-6d876050dc67
+[    4.120619] systemd[1]: Starting systemd-modules-load.service - Load Kernel Modules...
+[    4.135896] systemd[1]: Starting systemd-network-generator.service - Generate Network Units from Kernel Command Line...
+[    4.136215] systemd[1]: systemd-pcrmachine.service - TPM PCR Machine ID Measurement skipped, unmet condition check ConditionSecurity=measured-uki
+[    4.154854] systemd[1]: Starting systemd-remount-fs.service - Remount Root and Kernel File Systems...
+[    4.155304] systemd[1]: systemd-tpm2-setup-early.service - Early TPM SRK Setup skipped, unmet condition check ConditionSecurity=measured-uki
+[    4.155537] systemd[1]: systemd-pcrnvdone.service - TPM PCR NvPCR Initialization Separator skipped, unmet condition check ConditionPathExists=/etc/initrd-release
+[    4.155734] systemd[1]: systemd-pcrproduct.service - TPM NvPCR Product ID Measurement skipped, unmet condition check ConditionSecurity=measured-uki
+[    4.172545] systemd[1]: Starting systemd-udev-load-credentials.service - Load udev Rules from Credentials...
+[    4.198798] systemd[1]: Starting systemd-udev-trigger.service - Coldplug All udev Devices...
+[    4.216685] systemd[1]: Mounted dev-hugepages.mount - Huge Pages File System.
+[    4.218144] systemd[1]: Mounted dev-mqueue.mount - POSIX Message Queue File System.
+[    4.219571] systemd[1]: Mounted sys-kernel-debug.mount - Kernel Debug File System.
+[    4.222061] systemd[1]: Finished kmod-static-nodes.service - Create List of Static Device Nodes.
+[    4.237666] systemd[1]: Mounted sys-kernel-config.mount - Kernel Configuration File System.
+[    4.239549] systemd[1]: modprobe@efi_pstore.service: Deactivated successfully.
+[    4.241314] systemd[1]: Finished modprobe@efi_pstore.service - Load Kernel Module efi_pstore.
+[    4.242977] systemd[1]: Mounted sys-fs-fuse-connections.mount - FUSE Control File System.
+[    4.245675] systemd[1]: Finished systemd-modules-load.service - Load Kernel Modules.
+[    4.250443] systemd[1]: Finished systemd-network-generator.service - Generate Network Units from Kernel Command Line.
+[    4.262819] systemd[1]: Starting systemd-sysctl.service - Apply Kernel Variables...
+[    4.265609] systemd-journald[117]: Collecting audit messages is disabled.
+[    4.271610] systemd[1]: Starting systemd-tmpfiles-setup-dev-early.service - Create Static Device Nodes in /dev gracefully...
+[    4.288947] systemd[1]: Finished systemd-udev-load-credentials.service - Load udev Rules from Credentials.
+[    4.371071] systemd[1]: Finished systemd-sysctl.service - Apply Kernel Variables.
+[    4.373018] EXT4-fs (mmcblk0p2): re-mounted f76af657-bc83-423e-8916-f080b9966842.
+[    4.379717] systemd[1]: Finished systemd-remount-fs.service - Remount Root and Kernel File Systems.
+[    4.382997] systemd[1]: systemd-hwdb-update.service - Rebuild Hardware Database skipped, no trigger condition checks were met.
+[    4.383941] systemd[1]: systemd-pstore.service - Platform Persistent Storage Archival skipped, unmet condition check ConditionDirectoryNotEmpty=/sys/fs/pstore
+[    4.397315] systemd[1]: Starting systemd-random-seed.service - Load/Save OS Random Seed...
+[    4.397491] systemd[1]: systemd-tpm2-setup.service - TPM SRK Setup skipped, unmet condition check ConditionSecurity=measured-uki
+[    4.404115] systemd[1]: Finished systemd-tmpfiles-setup-dev-early.service - Create Static Device Nodes in /dev gracefully.
+[    4.413880] systemd[1]: Starting systemd-sysusers.service - Create System Users...
+[    4.507841] systemd[1]: Started systemd-journald.service - Journal Service.
+[    4.583766] systemd-journald[117]: Received client request to flush runtime journal.
+[    6.007304] zram0: detected capacity change from 0 to 996352
+[    6.196814] random: crng init done
+[    6.250146] Adding 498172k swap on /dev/zram0.  Priority:100 extents:1 across:498172k SSDsc
+[    7.001044] panfrost ff400000.gpu: clock rate = 200000000
+[    7.001089] panfrost ff400000.gpu: bus_clock rate = 200000000
+[    7.001155] panfrost ff400000.gpu: Looking up mali-supply from device node /gpu@ff400000
+[    7.015379] panfrost ff400000.gpu: mali-g31 id 0x7093 major 0x0 minor 0x0 status 0x0
+[    7.015415] panfrost ff400000.gpu: features: 00000000,000027f7, issues: 00000000,00000400
+[    7.015428] panfrost ff400000.gpu: Features: L2:0x07100206 Shader:0x00000000 Tiler:0x00000209 Mem:0x1 MMU:0x00002821 AS:0xff JS:0x7
+[    7.015441] panfrost ff400000.gpu: shader_present=0x1 l2_present=0x1
+[    7.031218] panfrost ff400000.gpu: [drm] Using Transparent Hugepage
+[    7.048393] [drm] Initialized panfrost 1.6.0 for ff400000.gpu on minor 1
+[    7.119573] hantro-vpu ff442000.video-codec: registered rockchip,px30-vpu-enc as /dev/video0
+[    7.122660] hantro-vpu ff442000.video-codec: registered rockchip,px30-vpu-dec as /dev/video1
+[    7.131189] rocknix-singleadc-joypad joypad: invert-absx = 0, inveret-absy = 0, invert-absrx = 0, invert-absry = 0
+[    7.131755] rocknix-singleadc-joypad joypad: adc key cnt = 4, gpio key cnt = 17
+[    7.131812] rocknix-singleadc-joypad joypad: SCALE = 2, ABS min = -1800, max = 1800, fuzz = 32, flat = 32, deadzone = 64
+[    7.131827] rocknix-singleadc-joypad joypad: adc tuning_p = 200, adc_tuning_n = 200
+
+[    7.131837] rocknix-singleadc-joypad joypad: SCALE = 2, ABS min = -1800, max = 1800, fuzz = 32, flat = 32, deadzone = 64
+[    7.131850] rocknix-singleadc-joypad joypad: adc tuning_p = 200, adc_tuning_n = 200
+
+[    7.131859] rocknix-singleadc-joypad joypad: SCALE = 2, ABS min = -1800, max = 1800, fuzz = 32, flat = 32, deadzone = 64
+[    7.131871] rocknix-singleadc-joypad joypad: adc tuning_p = 200, adc_tuning_n = 200
+
+[    7.131880] rocknix-singleadc-joypad joypad: SCALE = 2, ABS min = -1800, max = 1800, fuzz = 32, flat = 32, deadzone = 64
+[    7.131893] rocknix-singleadc-joypad joypad: adc tuning_p = 200, adc_tuning_n = 200
+
+[    7.149196] input: R36 Ultra Gamepad as /devices/platform/joypad/input/input3
+[    7.183704] rocknix-singleadc-joypad joypad: probe success
+[    7.240875] cfg80211: Loading compiled-in X.509 certificates for regulatory database
+[    7.290465] Loaded X.509 cert 'sforshee: 00b28ddf47aef9cea7'
+[    7.291434] Loaded X.509 cert 'wens: 61c038651aabdcf94bd0ac7ff06c7248db18c600'
+[    7.301629] gpio-vibrator vibrator: Looking up vcc-supply from device node /vibrator
+[    7.301674] gpio-vibrator vibrator: Looking up vcc-supply property in node /vibrator failed
+[    7.301714] gpio-vibrator vibrator: supply vcc not found, using dummy regulator
+[    7.303037] input: gpio-vibrator as /devices/platform/vibrator/input/input4
+[    7.373876] rk915: loading out-of-tree module taints kernel.
+[    7.437597] rk915: driver version  2022-11-08-17:51:56.2094f659.Wei
+[    7.442797] ieee80211 phy0: Selected rate control algorithm 'minstrel_ht'
+[    7.673647] rocknix-singleadc-joypad joypad: saradc channels[2]!
+[    8.641386] EXT4-fs (mmcblk0p2): resizing filesystem from 195072 to 15522299 blocks
+[    8.701819] configfs-gadget.r36 gadget.0: HOST MAC (mac removed)
+[    8.701855] configfs-gadget.r36 gadget.0: MAC (mac removed)
+[    8.701931] dwc2 ff300000.usb: bound driver configfs-gadget.r36
+[    8.716171] dwc2 ff300000.usb: dwc2_core_reset: HANG! Soft Reset timeout GRSTCTL_CSFTRST
+[    9.387688] EXT4-fs (mmcblk0p2): resized filesystem to 15522299
+[    9.910685] mmc_host mmc1: Bus speed = 400000Hz (req 400000Hz, actual 400000HZ div = 0)
+[    9.958763] mmc_host mmc1: Bus speed = 50000000Hz (req 50000000Hz, actual 50000000HZ div = 0)
+[   10.277811] rk915: firmware patch 2_1_2, build Dec 29 2021 10:29:20
+[   12.114097] rocknix-singleadc-joypad joypad: saradc channels[2]!
+[  145.761232] rocknix-singleadc-joypad joypad: invert-absx = 0, inveret-absy = 0, invert-absrx = 0, invert-absry = 0
+[  145.761988] rocknix-singleadc-joypad joypad: adc key cnt = 4, gpio key cnt = 17
+[  145.762048] rocknix-singleadc-joypad joypad: SCALE = 2, ABS min = -1800, max = 1800, fuzz = 32, flat = 32, deadzone = 64
+[  145.762067] rocknix-singleadc-joypad joypad: adc tuning_p = 200, adc_tuning_n = 200
+
+[  145.762081] rocknix-singleadc-joypad joypad: SCALE = 2, ABS min = -1800, max = 1800, fuzz = 32, flat = 32, deadzone = 64
+[  145.762097] rocknix-singleadc-joypad joypad: adc tuning_p = 200, adc_tuning_n = 200
+
+[  145.762109] rocknix-singleadc-joypad joypad: SCALE = 2, ABS min = -1800, max = 1800, fuzz = 32, flat = 32, deadzone = 64
+[  145.762124] rocknix-singleadc-joypad joypad: adc tuning_p = 200, adc_tuning_n = 200
+
+[  145.762136] rocknix-singleadc-joypad joypad: SCALE = 2, ABS min = -1800, max = 1800, fuzz = 32, flat = 32, deadzone = 64
+[  145.762151] rocknix-singleadc-joypad joypad: adc tuning_p = 200, adc_tuning_n = 200
+
+[  145.762573] input: R36 Ultra Gamepad as /devices/platform/joypad/input/input5
+[  145.764389] rocknix-singleadc-joypad joypad: probe success
+[  145.841625] rocknix-singleadc-joypad joypad: saradc channels[2]!
+[  147.268721] rocknix-singleadc-joypad joypad: saradc channels[2]!
+[  156.153952] gpio-vibrator vibrator: Looking up vcc-supply from device node /vibrator
+[  156.154034] gpio-vibrator vibrator: Looking up vcc-supply property in node /vibrator failed
+[  156.154110] gpio-vibrator vibrator: supply vcc not found, using dummy regulator
+[  156.155042] input: gpio-vibrator as /devices/platform/vibrator/input/input6
+
+----- loaded modules -----
+nfnetlink 16384 1 - Live 0xffff80007968a000
+usb_f_ncm 28672 2 - Live 0xffff800079690000
+u_ether 24576 1 usb_f_ncm, Live 0xffff800079680000
+libcomposite 57344 11 usb_f_ncm,u_ether, Live 0xffff800079670000
+rk915 135168 0 - Live 0xffff800079696000 (O)
+mac80211 573440 1 rk915, Live 0xffff8000795f4000
+gpio_vibra 12288 0 - Live 0xffff800079515000
+cfg80211 405504 2 rk915,mac80211, Live 0xffff800079569000
+rfkill 24576 3 cfg80211, Live 0xffff800079560000
+libarc4 12288 1 mac80211, Live 0xffff8000794e8000
+rocknix_singleadc_joypad 16384 0 - Live 0xffff80007950c000
+hantro_vpu 262144 0 - Live 0xffff800079519000
+v4l2_jpeg 12288 1 hantro_vpu, Live 0xffff8000794f4000
+v4l2_vp9 20480 1 hantro_vpu, Live 0xffff8000794d8000
+panfrost 86016 0 - Live 0xffff8000794f9000
+videobuf2_dma_contig 20480 1 hantro_vpu, Live 0xffff8000794eb000
+drm_shmem_helper 20480 1 panfrost, Live 0xffff8000794dc000
+v4l2_h264 16384 1 hantro_vpu, Live 0xffff8000794d0000
+gpu_sched 32768 1 panfrost, Live 0xffff8000794a8000
+zram 36864 1 - Live 0xffff8000794ba000
+lz4hc_compress 20480 1 zram, Live 0xffff8000794ae000
+zsmalloc 20480 1 zram, Live 0xffff8000794a0000
