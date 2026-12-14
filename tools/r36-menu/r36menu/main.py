@@ -77,7 +77,7 @@ class Menu:
             state, conn, ip = net.wifi_status()
             items = ["Wi-Fi", "Bluetooth", "Sound", "Display",
                      "Updates" + ("   ** NEW VERSION **" if new else ""),
-                     "Hardware self-test", "System information", "Restart / Power off"]
+                     "Controller test", "Hardware self-test", "System information", "Restart / Power off"]
             header = [f"R36 Ultra Ubuntu {update.current_version()}",
                       f"Wi-Fi: {conn or state}" + (f"  {ip}" if ip else "")]
             r = self.ui.menu("SETTINGS", items, "A = choose   POWER = power menu",
@@ -89,7 +89,7 @@ class Menu:
             idx = r
             try:
                 [self.wifi, self.bluetooth, self.sound, self.display, self.updates,
-                 self.selftest, self.sysinfo, self.power][r]()
+                 self.controller_test, self.selftest, self.sysinfo, self.power][r]()
             except Exception as e:  # noqa: BLE001 - never leave the screen dead
                 self.ui.message("SOMETHING WENT WRONG", wrap(repr(e)))
 
@@ -350,6 +350,80 @@ class Menu:
         # restart the hotkey service and this menu so both see the current ones
         hw.run(["systemctl", "restart", "r36-hotkeyd"])
         os.execv(sys.executable, [sys.executable, "-m", "r36menu.main"])
+
+    def controller_test(self):
+        """Live view of both sticks and every button. Hold START + SELECT to leave.
+        A summary (min/max per axis, buttons seen) is saved to the SD card."""
+        from evdev import ecodes as ec
+        pad = self.ui.inp.pad
+        if pad is None:
+            self.ui.message("CONTROLLER TEST", ["No gamepad device found."])
+            return
+        axes = [("Left  X", ec.ABS_X), ("Left  Y", ec.ABS_Y), ("Right X", ec.ABS_RX), ("Right Y", ec.ABS_RY)]
+        names = {ec.BTN_DPAD_UP: "UP", ec.BTN_DPAD_DOWN: "DOWN", ec.BTN_DPAD_LEFT: "LEFT",
+                 ec.BTN_DPAD_RIGHT: "RIGHT", ec.BTN_EAST: "A", ec.BTN_SOUTH: "B", ec.BTN_NORTH: "X",
+                 ec.BTN_WEST: "Y", ec.BTN_TL: "L1", ec.BTN_TR: "R1", ec.BTN_TL2: "L2", ec.BTN_TR2: "R2",
+                 ec.BTN_THUMBL: "L3", ec.BTN_THUMBR: "R3", ec.BTN_SELECT: "SELECT", ec.BTN_START: "START",
+                 ec.BTN_MODE: "FN"}
+        lo = {c: 0 for _, c in axes}
+        hi = {c: 0 for _, c in axes}
+        seen = []
+        try:
+            amax = max(1, pad.absinfo(ec.ABS_X).max)
+        except OSError:
+            amax = 1800
+
+        def bar(v):
+            n = int(10 * max(-1.0, min(1.0, v / amax)))
+            return ("-" * -n).rjust(10) + "|" + ("+" * n).ljust(10)
+        self.ui.flush()
+        exit_since = None
+        while True:
+            vals = {}
+            for _, c in axes:
+                try:
+                    vals[c] = pad.absinfo(c).value
+                except OSError:
+                    vals[c] = 0
+                lo[c], hi[c] = min(lo[c], vals[c]), max(hi[c], vals[c])
+            try:
+                held = [names.get(k, str(k)) for k in pad.active_keys() if k in names]
+            except OSError:
+                held = []
+            for h in held:
+                if h not in seen:
+                    seen.append(h)
+            lines = ["Move the sticks, press buttons.", "FN + A = vibrate", ""]
+            for label, c in axes:
+                lines.append(f"{label} {vals[c]:+5d} {bar(vals[c])}")
+            lines += ["", "Held now: " + (" ".join(held) or "-"), "",
+                      "Seen: " + " ".join(seen[:12]), "       " + " ".join(seen[12:])]
+            self.ui.draw("CONTROLLER TEST", lines, "Hold START + SELECT for 1 s to leave")
+            if "FN" in held and "A" in held and time.monotonic() - getattr(self, "_rumbled", 0) > 2:
+                self._rumbled = time.monotonic()
+                try:
+                    self.ui.inp.rumble(700)
+                except Exception:  # noqa: BLE001
+                    pass
+            if "START" in held and "SELECT" in held:
+                exit_since = exit_since or time.monotonic()
+                if time.monotonic() - exit_since > 1.0:
+                    break
+            else:
+                exit_since = None
+            self.ui.inp.flush()
+            time.sleep(0.05)
+        try:
+            os.makedirs("/boot/firmware/r36-logs", exist_ok=True)
+            stamp = time.strftime("%Y%m%d-%H%M%S")
+            with open(f"/boot/firmware/r36-logs/controller-{stamp}.txt", "w") as f:
+                for label, c in axes:
+                    f.write(f"{label}: min {lo[c]} max {hi[c]} (range -{amax}..{amax})\n")
+                f.write("buttons seen: " + " ".join(seen) + "\n")
+            os.sync()
+        except OSError:
+            pass
+        self.ui.flush()
 
     def sysinfo(self):
         cap, st = battery()

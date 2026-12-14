@@ -1,0 +1,4 @@
+- New: Settings > Controller test shows
+  both sticks and every button live
+- 5 V switch kept on like the original
+  firmware (for the vibration motor)

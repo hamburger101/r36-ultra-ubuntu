@@ -69,6 +69,11 @@ rsync -r --exclude __pycache__ --chmod=D755,F644 "$PROJ/tools/r36-selftest/r36se
 chroot "$RF" env PYTHONPATH=/opt/r36 python3 -c "import r36menu.main, r36menu.hotkeyd, r36menu.update, r36selftest.main" \
   || { echo "ERROR: menu programs do not import"; exit 1; }
 
+if [[ ${SKIP_FIRST_SELFTEST:-0} == 1 ]]; then
+  mkdir -p "$RF/var/lib/r36" && : > "$RF/var/lib/r36/selftest-done"
+  echo "   first-boot self-test skipped for this build (menu opens directly)"
+fi
+
 echo "== SSH key (key-only root login for development over USB/Ethernet)"
 install -d -m 700 "$RF/root/.ssh"
 install -m 600 "$KEYS/r36_bringup_ed25519.pub" "$RF/root/.ssh/authorized_keys"

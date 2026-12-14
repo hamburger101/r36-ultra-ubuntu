@@ -56,7 +56,7 @@ check "version file"            "cat /etc/r36-release && r36-update status"
 check "UCM (no sound config errors)" "test -f /usr/share/alsa/ucm2/ucm.conf"
 check "Wi-Fi profile is kept across NetworkManager restarts" \
   "nmcli con add type wifi ifname '*' con-name r36-test ssid r36-test wifi-sec.key-mgmt wpa-psk wifi-sec.psk 12345678 >/dev/null && systemctl restart NetworkManager && sleep 3 && nmcli -t -f NAME con show | grep -x r36-test && nmcli con delete r36-test >/dev/null"
-check "self-test report saved" "ls /boot/firmware/r36-logs/selftest-*.txt && head -12 /boot/firmware/r36-logs/selftest-*.txt"
+check "self-test report saved (or skipped on purpose)" "test -f /var/lib/r36/selftest-done && ! ls /boot/firmware/r36-logs/selftest-* 2>/dev/null | grep -q . && echo skipped-by-build || (ls /boot/firmware/r36-logs/selftest-*.txt && head -12 /boot/firmware/r36-logs/selftest-*.txt)"
 check "boot log saved"         "/usr/local/sbin/r36-bootlog && ls /boot/firmware/r36-logs/boot-*.txt"
 check "python3-evdev"          "python3 -c 'import evdev; print(evdev.__name__)'"
 check "R36 drivers installed"  "modinfo -F filename rocknix-singleadc-joypad rk915 gpio-vibra panfrost"

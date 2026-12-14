@@ -228,10 +228,16 @@
 		regulator-max-microvolt = <5000000>;
 	};
 
-	/* R36U: USB host VBUS switch GPIO3_A4 (stock "vbus_host") */
+	/*
+	 * R36U: USB host VBUS switch GPIO3_A4 (stock "vbus_host"). The stock
+	 * firmware keeps it ALWAYS ON; on 2026-12-25 the vibration motor did not
+	 * work with it switched on only for USB, so match stock exactly.
+	 */
 	vcc_host: vcc_host {
 		compatible = "regulator-fixed";
 		regulator-name = "vcc_host";
+		regulator-always-on;
+		regulator-boot-on;
 		regulator-min-microvolt = <5000000>;
 		regulator-max-microvolt = <5000000>;
 		gpio = <&gpio3 RK_PA4 GPIO_ACTIVE_HIGH>;
