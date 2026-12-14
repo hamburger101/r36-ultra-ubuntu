@@ -1,0 +1,9 @@
+[Unit]
+Description=Check GitHub for a new R36 Ultra version (download only on request)
+After=network-online.target time-sync.target
+ConditionPathExists=/etc/r36/update.conf
+
+[Service]
+Type=oneshot
+ExecStart=-/usr/local/bin/r36-update check
+Nice=10

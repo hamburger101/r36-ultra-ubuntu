@@ -1,0 +1,7 @@
+[Unit]
+Description=Save boot logs to the SD card's BOOT partition (r36-logs)
+RequiresMountsFor=/boot/firmware
+
+[Service]
+Type=oneshot
+ExecStart=/usr/local/sbin/r36-bootlog

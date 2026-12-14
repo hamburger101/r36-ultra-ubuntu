@@ -1,0 +1,6 @@
+# Any wired network (USB Ethernet adapter, or the QEMU test on the PC): DHCP.
+[Match]
+Name=en* eth*
+
+[Network]
+DHCP=yes

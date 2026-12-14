@@ -1,0 +1,9 @@
+# Build outputs and downloaded sources are never committed
+out/
+sources/
+*.img
+*.img.xz
+*.dtb
+!kernel/dts/*.dts
+__pycache__/
+*.pyc

@@ -1,0 +1,21 @@
+#!/bin/sh
+# Copy a newly installed R36 kernel + device tree to the BOOT partition
+# (/boot/firmware), where the R36 Ultra's U-Boot loads them from.
+# U-Boot 2017.09 cannot unpack gzip, so the kernel is stored uncompressed.
+set -e
+ver="$1"
+case "$ver" in *-r36ultra) ;; *) exit 0 ;; esac
+dest=/boot/firmware
+if ! mountpoint -q "$dest" && [ -z "$R36_IMAGE_BUILD" ]; then
+  echo "zz-r36-bootfiles: $dest is not mounted, not copying" >&2
+  exit 0
+fi
+mkdir -p "$dest"
+src=/boot/vmlinuz-$ver
+if gzip -t "$src" 2>/dev/null; then gzip -dc "$src" > "$dest/Image.new"; else cp "$src" "$dest/Image.new"; fi
+cp /usr/lib/linux-image-$ver/rockchip/rk3326-r36ultra.dtb "$dest/rk3326-r36ultra.dtb.new"
+sync
+mv "$dest/Image.new" "$dest/Image"
+mv "$dest/rk3326-r36ultra.dtb.new" "$dest/rk3326-r36ultra.dtb"
+sync
+echo "zz-r36-bootfiles: installed $ver to $dest"

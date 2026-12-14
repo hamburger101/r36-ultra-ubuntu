@@ -1,0 +1,14 @@
+# Pinned sources — fetched 2026-12-14T18:26Z
+rocknix https://github.com/ROCKNIX/distribution.git 197692608a91c4c474266384ce7f198554867858 branch=next
+linux 7.1.2 sha256=37198c93727be247c9fb5309bb86cd5e496c61e5322cd8c4eca9476bb0b5883f (matches kernel.org sha256sums.asc)
+arkos4clone https://github.com/lcdyk0517/arkos4clone.git 66e6431ac70fe6781452d51326be8a4543138908 branch=default
+rk915-sunshineinabox https://github.com/sunshineinabox/rk915.git 590fe1dd3fa9569117317b2e0dcbe02c42f8419e branch=default
+rk915-rei512 https://github.com/rei512/rk915.git 87e2a4060af3f2508f05d1bff5724dbb381d0ae5 branch=default
+sv6160-rk915 https://codeberg.org/aenertia/sv6160-rk915.git f0019f7aad415d18c60ed00f45a65c25e66cbd8f branch=default
+arkos4clone-file 44300348ec207e4a3824a4a225b814b0ce549c4f5441f0931e28de611b089757  uboot/idbloader.img
+arkos4clone-file fefd73879b5059fd64c6bd944dd628eb529dc03cd668a730ce929d88981e171c  uboot/uboot.img
+arkos4clone-file 6377ae2f3e0c96894f59c7b2f9ee0d0f3b33680127f3f401ae5469762237af33  uboot/trust.img
+arkos4clone-file f21dd1444481cfe191276a25904be0d297dce1e79e3e61f6e9bfbc35ee9d049e  boot/dArkOS/consoles/r36ultra/rk3326-r36ultra-linux.dtb
+arkos4clone-file bd6c6a2f84b253625049cf37f26334510824ba3e2e18a0fc7e0e6d764e1427a8  boot/dArkOS/consoles/r36ultra/5.10/rk3326-r36ultra-linux.dtb
+hk-uboot https://github.com/hardkernel/u-boot.git 0e26e35cb18a80005b7de45c95858c86a2f7f41e branch=odroidgoA-v2017.09
+rocknix-joypad https://github.com/ROCKNIX/rocknix-joypad ac1be0fa0c4e1f7feb9a900fc428d7ac6014029c sha256=fe66820546d4477a01c52363c11d2bd471eb36d036b8cc652f7ab8e123d294c9

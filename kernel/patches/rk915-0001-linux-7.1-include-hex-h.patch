@@ -1,0 +1,15 @@
+rk915: include <linux/hex.h> for mac_pton() on Linux 7.1
+
+In Linux 7.1 mac_pton() is declared in include/linux/hex.h instead of
+being reachable through <linux/kernel.h>, so umac_if.c fails with
+"implicit declaration of function 'mac_pton'".
+
+--- a/src/umac_if.c
++++ b/src/umac_if.c
+@@ -10,5 +10,6 @@
+ #include <linux/of_net.h>
+ #include <linux/ip.h>
+ #include <linux/kernel.h>
++#include <linux/hex.h>
+ #include <linux/moduleparam.h>
+ #include <linux/udp.h>

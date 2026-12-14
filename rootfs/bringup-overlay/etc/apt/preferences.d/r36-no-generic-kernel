@@ -1,0 +1,5 @@
+# Ubuntu's generic kernels cannot boot the R36 Ultra (no RK3326 panel/joypad
+# drivers). Never install them; the R36 kernel package is held instead.
+Package: linux-generic* linux-image-generic* linux-image-*-generic linux-modules-*-generic linux-headers-generic* linux-virtual* flash-kernel
+Pin: release *
+Pin-Priority: -1

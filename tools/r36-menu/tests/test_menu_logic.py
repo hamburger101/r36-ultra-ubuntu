@@ -1,0 +1,185 @@
+"""PC-side tests for the settings menu's pure logic and the update checks."""
+import json
+import os
+import subprocess
+import sys
+import tarfile
+
+import pytest
+
+sys.path.insert(0, os.path.join(os.path.dirname(__file__), ".."))
+sys.path.insert(0, os.path.join(os.path.dirname(__file__), "..", "..", "r36-selftest"))
+
+from r36menu import audio, kb, net, update  # noqa: E402
+
+
+# --- on-screen keyboard -----------------------------------------------------
+def test_keyboard_types_and_deletes():
+    k = kb.Keyboard()
+    k.row, k.col = 1, 0          # 'q'
+    k.press()
+    k.toggle_upper()
+    k.press()
+    assert k.text == "qQ"
+    k.backspace()
+    assert k.text == "q"
+
+
+def test_keyboard_done_and_wraparound():
+    k = kb.Keyboard()
+    k.move(-2, 0)                # from row 1 up twice -> special row
+    assert k.row == len(kb.LOWER)
+    k.col = kb.SPECIAL.index("DONE")
+    assert k.press() == "done"
+    k.move(0, 1)                 # wraps to first special key
+    assert k.current() == "ABC"
+
+
+def test_keyboard_symbols_and_space():
+    k = kb.Keyboard()
+    k.toggle_symbols()
+    k.row, k.col = 0, 0
+    k.press()
+    k.row, k.col = len(kb.LOWER), kb.SPECIAL.index("SPACE")
+    k.press()
+    assert k.text == "! "
+
+
+def test_keyboard_max_length():
+    k = kb.Keyboard("x" * 63)
+    k.row, k.col = 1, 0
+    k.press()
+    assert len(k.text) == 63
+
+
+# --- nmcli / bluetoothctl parsing ------------------------------------------
+def test_split_terse_escapes():
+    assert net.split_terse(r"*:My\:Net:80:WPA2") == ["*", "My:Net", "80", "WPA2"]
+
+
+def test_parse_wifi_list_sorts_and_dedupes():
+    out = "\n".join([" :Home:40:WPA2", " :Cafe:90:", "*:Office:55:WPA2 WPA3", " :Home:70:WPA2", " ::30:WPA2"])
+    nets = net.parse_wifi_list(out)
+    assert [n["ssid"] for n in nets] == ["Office", "Cafe", "Home"]
+    assert nets[0]["inuse"] and nets[0]["secure"]
+    assert not nets[1]["secure"]
+
+
+def test_parse_bt_devices():
+    out = "Device AA:BB:CC:DD:EE:FF 8BitDo Pro 2\nnoise\nDevice 11:22:33:44:55:66 \n"
+    d = net.parse_bt_devices(out)
+    assert d[0] == {"mac": "AA:BB:CC:DD:EE:FF", "name": "8BitDo Pro 2"}
+    assert d[1]["name"] == "11:22:33:44:55:66"
+
+
+# --- sound routing -----------------------------------------------------------
+@pytest.mark.parametrize("mode,jack,route", [("auto", True, "HP"), ("auto", False, "SPK"),
+                                             ("speaker", True, "SPK"), ("headphones", False, "HP")])
+def test_route_for(mode, jack, route):
+    assert audio.route_for(mode, jack) == route
+
+
+def test_parse_percent():
+    assert audio.parse_percent("Front Left: Playback 200 [78%] [-12.00dB] [on]") == 78
+    assert audio.parse_percent("nothing") is None
+
+
+# --- updates -----------------------------------------------------------------
+def test_versions():
+    assert update.is_newer("2026.12.16.1", "2026.12.15.1")
+    assert update.is_newer("2026.12.15.1.99", "2026.12.15.1")
+    assert not update.is_newer("2026.12.15.1", "2026.12.15.1")
+    assert not update.is_newer("2026.12.14.9", "2026.12.15.1")
+    for bad in ("", "1", "v1.2", "1.2.x", "1..2", None, "1.2; rm -rf /"):
+        with pytest.raises(update.UpdateError):
+            update.parse_version(bad)
+
+
+def good_manifest(**kw):
+    m = {"device": "r36ultra", "version": "2026.12.16.1", "notes": "x",
+         "payload": {"name": "r36-update-2026.12.16.1.tar.xz", "size": 1000, "sha256": "a" * 64}}
+    m.update(kw)
+    return m
+
+
+def test_manifest_validation():
+    update.validate_manifest(good_manifest())
+    bad = [good_manifest(device="rg351"), good_manifest(version="latest"),
+           good_manifest(payload={"name": "../../etc/passwd", "size": 1, "sha256": "a" * 64}),
+           good_manifest(payload={"name": "x.tar.xz", "size": 1, "sha256": "zz"}),
+           good_manifest(payload={"name": "x.tar.xz", "size": 0, "sha256": "a" * 64}), []]
+    for m in bad:
+        with pytest.raises(update.UpdateError):
+            update.validate_manifest(m)
+
+
+def test_parse_kv():
+    assert update.parse_kv('# c\nREPO=a/b\nNAME="R36 Ultra"\nbad line\n') == {"REPO": "a/b", "NAME": "R36 Ultra"}
+
+
+def test_base_url(monkeypatch):
+    monkeypatch.delenv("R36_UPDATE_BASE_URL", raising=False)
+    assert update.base_url({"REPO": "me/r36"}) == "https://github.com/me/r36/releases/latest/download"
+    with pytest.raises(update.UpdateError):
+        update.base_url({"REPO": "../evil"})
+
+
+@pytest.fixture
+def keypair(tmp_path):
+    key, pub = tmp_path / "k.key", tmp_path / "k.pem"
+    subprocess.run(["openssl", "genpkey", "-algorithm", "ed25519", "-out", str(key)], check=True)
+    subprocess.run(["openssl", "pkey", "-in", str(key), "-pubout", "-out", str(pub)], check=True)
+    return key, pub
+
+
+def sign(key, path):
+    subprocess.run(["openssl", "pkeyutl", "-sign", "-inkey", str(key), "-rawin", "-in", str(path),
+                    "-out", str(path) + ".sig"], check=True)
+
+
+def test_signature_ok_and_tampered(tmp_path, keypair):
+    key, pub = keypair
+    f = tmp_path / "r36-update.json"
+    f.write_text(json.dumps(good_manifest()))
+    sign(key, f)
+    update.verify_signature(str(f), str(f) + ".sig", str(pub))
+    f.write_text(json.dumps(good_manifest(version="2099.1.1.1")))
+    with pytest.raises(update.UpdateError):
+        update.verify_signature(str(f), str(f) + ".sig", str(pub))
+
+
+def test_signature_wrong_key(tmp_path, keypair):
+    key, _ = keypair
+    other = tmp_path / "other.pem"
+    k2 = tmp_path / "other.key"
+    subprocess.run(["openssl", "genpkey", "-algorithm", "ed25519", "-out", str(k2)], check=True)
+    subprocess.run(["openssl", "pkey", "-in", str(k2), "-pubout", "-out", str(other)], check=True)
+    f = tmp_path / "m.json"
+    f.write_text("{}")
+    sign(key, f)
+    with pytest.raises(update.UpdateError):
+        update.verify_signature(str(f), str(f) + ".sig", str(other))
+
+
+def test_install_refuses_path_escape(tmp_path, monkeypatch):
+    """A payload trying to write outside its folder must not be unpacked."""
+    monkeypatch.setattr(update, "CACHE", str(tmp_path / "cache"))
+    evil = tmp_path / "evil.tar.xz"
+    victim = tmp_path / "victim.txt"
+    src = tmp_path / "x.txt"
+    src.write_text("pwned")
+    with tarfile.open(evil, "w:xz") as t:
+        t.add(src, arcname="../../victim.txt")
+    m = good_manifest(payload={"name": "evil.tar.xz", "size": evil.stat().st_size,
+                               "sha256": update.sha256_file(evil)})
+    with pytest.raises(Exception):
+        update.install(m, str(evil), log=lambda s: None)
+    assert not victim.exists()
+
+
+def test_install_checksum_mismatch(tmp_path, monkeypatch):
+    monkeypatch.setattr(update, "CACHE", str(tmp_path / "cache"))
+    p = tmp_path / "p.tar.xz"
+    p.write_bytes(b"not the right file")
+    with pytest.raises(update.UpdateError):
+        update.install(good_manifest(), str(p), log=lambda s: None)

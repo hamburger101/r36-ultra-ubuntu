@@ -1,0 +1,10 @@
+[Unit]
+Description=Check for R36 Ultra updates 3 minutes after start-up and then daily
+
+[Timer]
+OnBootSec=3min
+OnUnitActiveSec=1d
+RandomizedDelaySec=10min
+
+[Install]
+WantedBy=timers.target

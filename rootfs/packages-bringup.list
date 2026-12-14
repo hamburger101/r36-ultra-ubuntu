@@ -1,0 +1,39 @@
+# Ubuntu 26.04 packages for the Stage 2 bring-up (hardware test) image.
+# Base system
+systemd
+systemd-sysv
+systemd-resolved
+systemd-zram-generator
+udev
+dbus
+kmod
+procps
+psmisc
+util-linux
+fdisk
+e2fsprogs
+dosfstools
+cloud-guest-utils
+ca-certificates
+nano
+less
+# Networking / Wi-Fi
+iproute2
+iputils-ping
+iw
+rfkill
+wpasupplicant
+wireless-regdb
+network-manager
+bluez
+systemd-timesyncd
+openssh-server
+# Updates (signature check), time for HTTPS
+openssl
+# Self-test, settings menu, sound
+python3
+python3-evdev
+alsa-utils
+alsa-ucm-conf
+usbutils
+evtest

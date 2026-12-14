@@ -1,0 +1,5 @@
+# R36 Ultra bring-up image. Partitions are found by PARTUUID (disk signature
+# 36ab1e01, written by build/50-assemble-image.sh), never by device name.
+PARTUUID=36ab1e01-02  /               ext4   defaults,noatime,commit=60       0 1
+PARTUUID=36ab1e01-01  /boot/firmware  vfat   defaults,noatime,umask=0022,flush 0 2
+tmpfs                 /tmp            tmpfs  defaults,nosuid,nodev,size=128M  0 0

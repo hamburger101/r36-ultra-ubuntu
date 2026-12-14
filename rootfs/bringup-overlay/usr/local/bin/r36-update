@@ -1,0 +1,3 @@
+#!/bin/sh
+# r36-update check | install | status | apt   (see /opt/r36/r36menu/update.py)
+PYTHONPATH=/opt/r36 exec /usr/bin/python3 -m r36menu.update "$@"

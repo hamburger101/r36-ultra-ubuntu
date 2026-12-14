@@ -1,0 +1,24 @@
+[Unit]
+Description=R36 Ultra settings menu on the built-in screen (controller driven)
+After=systemd-udev-trigger.service systemd-modules-load.service local-fs.target r36-hotkeyd.service NetworkManager.service
+RequiresMountsFor=/boot/firmware
+Conflicts=getty@tty1.service
+Before=getty@tty1.service
+
+[Service]
+Type=simple
+Environment=PYTHONPATH=/opt/r36 PYTHONUNBUFFERED=1
+# give the joypad, sound and Wi-Fi drivers a moment to appear
+ExecStartPre=/bin/sleep 3
+ExecStart=/usr/bin/python3 -m r36menu.main
+StandardInput=tty
+StandardOutput=journal
+StandardError=journal
+TTYPath=/dev/tty1
+TTYReset=yes
+TTYVHangup=yes
+Restart=always
+RestartSec=2
+
+[Install]
+WantedBy=multi-user.target

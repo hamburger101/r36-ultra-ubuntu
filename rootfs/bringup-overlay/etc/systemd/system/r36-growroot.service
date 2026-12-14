@@ -1,0 +1,14 @@
+[Unit]
+Description=Grow the root partition to fill the SD card (first boot)
+ConditionPathExists=!/var/lib/r36/grown
+After=local-fs.target
+DefaultDependencies=no
+Before=r36-selftest.service
+
+[Service]
+Type=oneshot
+ExecStart=/usr/local/sbin/r36-growroot
+RemainAfterExit=yes
+
+[Install]
+WantedBy=multi-user.target

@@ -1,0 +1,24 @@
+#!/bin/sh
+# USB-C to PC: present the handheld as a USB network adapter (NCM), so the
+# PC can reach it at 10.36.0.1. Only active when the port is in device mode.
+set -e
+modprobe libcomposite 2>/dev/null || true
+C=/sys/kernel/config
+mountpoint -q $C || mount -t configfs none $C
+G=$C/usb_gadget/r36
+[ -d $G ] && exit 0
+mkdir -p $G && cd $G
+echo 0x1d6b > idVendor        # Linux Foundation
+echo 0x0104 > idProduct       # Multifunction Composite Gadget
+echo 0x0100 > bcdDevice
+mkdir -p strings/0x409
+echo "R36 Ultra" > strings/0x409/product
+echo "R36 Ultra Ubuntu" > strings/0x409/manufacturer
+cat /etc/machine-id 2>/dev/null | cut -c1-16 > strings/0x409/serialnumber || true
+mkdir -p configs/c.1/strings/0x409
+echo "NCM network" > configs/c.1/strings/0x409/configuration
+echo 250 > configs/c.1/MaxPower
+mkdir -p functions/ncm.usb0
+ln -s functions/ncm.usb0 configs/c.1/
+udc=$(ls /sys/class/udc 2>/dev/null | head -n1)
+[ -n "$udc" ] && echo "$udc" > UDC || echo "no USB device controller found"

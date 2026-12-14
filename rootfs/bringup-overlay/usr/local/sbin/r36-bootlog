@@ -1,0 +1,24 @@
+#!/bin/sh
+# Save this boot's kernel log, journal and hardware summary to the BOOT
+# partition (folder r36-logs), readable on a Windows PC. Keeps the last 10.
+d=/boot/firmware/r36-logs
+mkdir -p "$d" || exit 0
+f="$d/boot-$(date +%Y%m%d-%H%M%S).txt"
+{
+  echo "== uname";      uname -a
+  echo "== model";      tr -d '\0' < /proc/device-tree/model; echo
+  echo "== cmdline";    cat /proc/cmdline
+  echo "== failed units"; systemctl --failed --no-legend
+  echo "== memory";     free -m
+  echo "== disks";      lsblk -o NAME,SIZE,TYPE,FSTYPE,PARTUUID,MOUNTPOINT
+  echo "== input devices"; cat /proc/bus/input/devices
+  echo "== sound";      cat /proc/asound/cards
+  echo "== sdio";       for s in /sys/bus/sdio/devices/*; do [ -e "$s" ] && echo "$s $(cat $s/vendor $s/device 2>/dev/null | tr '\n' ' ')"; done
+  echo "== net";        ip -br link
+  echo "== modules";    lsmod
+  echo "== dmesg";      dmesg
+  echo "== journal";    journalctl -b --no-pager | tail -n 1500
+} > "$f.tmp" 2>&1
+mv "$f.tmp" "$f"
+ls -1t "$d"/boot-*.txt 2>/dev/null | tail -n +11 | xargs -r rm -f
+sync

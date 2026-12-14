@@ -1,0 +1,12 @@
+[Unit]
+Description=USB-C network gadget (SSH from a PC at 10.36.0.1)
+After=systemd-modules-load.service sys-kernel-config.mount
+Before=systemd-networkd.service
+
+[Service]
+Type=oneshot
+ExecStart=/usr/local/sbin/r36-usb-gadget
+RemainAfterExit=yes
+
+[Install]
+WantedBy=multi-user.target

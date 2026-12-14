@@ -1,0 +1,69 @@
+#!/bin/bash
+# apply.sh — runs ON THE HANDHELD as root, from inside an update payload
+# whose signature and checksum r36-update has already verified.
+# Payload layout (all optional):
+#   files/         copied over / (system files, services, /opt/r36 programs)
+#   packages.txt   Ubuntu packages that must be installed (from Ubuntu's servers)
+#   services.txt   systemd units to enable
+#   remove.txt     files to delete (absolute paths, one per line)
+#   debs/*.deb     new R36 kernel package (old Image/DTB kept as *.prev)
+#   modules/       extra kernel modules + firmware (joypad, RK915)
+set -euo pipefail
+S="${R36_STAGE:?}"
+say() { echo "== $*"; }
+
+if [[ -s $S/packages.txt ]]; then
+  missing=""
+  for p in $(grep -vE '^\s*(#|$)' "$S/packages.txt"); do
+    dpkg-query -W -f='${Status}' "$p" 2>/dev/null | grep -q "ok installed" || missing="$missing $p"
+  done
+  if [[ -n $missing ]]; then
+    say "installing Ubuntu packages:$missing"
+    apt-get update
+    apt-get install -y --no-install-recommends $missing
+  fi
+fi
+
+if compgen -G "$S/debs/*.deb" > /dev/null; then
+  say "kernel update (previous kernel kept as Image.prev / *.dtb.prev on BOOT)"
+  for f in Image rk3326-r36ultra.dtb; do
+    [[ -f /boot/firmware/$f ]] && cp -f "/boot/firmware/$f" "/boot/firmware/$f.prev"
+  done
+  dpkg -i "$S"/debs/*.deb
+  for d in "$S"/debs/*.deb; do apt-mark hold "$(dpkg-deb -f "$d" Package)" > /dev/null; done
+fi
+
+if [[ -d $S/modules ]]; then
+  say "R36 drivers and firmware"
+  cp -a "$S/modules/." /usr/lib/
+  for k in /usr/lib/modules/*/; do depmod -a "$(basename "$k")"; done
+fi
+
+if [[ -d $S/files ]]; then
+  say "system files"
+  if [[ -d $S/files/opt/r36 ]]; then
+    # replace the programs as a whole so removed files do not linger
+    rm -rf /opt/r36.new
+    cp -a "$S/files/opt/r36" /opt/r36.new
+    rm -rf /opt/r36.old
+    [[ -d /opt/r36 ]] && mv /opt/r36 /opt/r36.old
+    mv /opt/r36.new /opt/r36
+    rm -rf /opt/r36.old "$S/files/opt/r36"
+  fi
+  cp -a "$S/files/." /
+fi
+
+if [[ -s $S/remove.txt ]]; then
+  while read -r f; do
+    [[ $f == /* && $f != *..* ]] && rm -f -- "$f"
+  done < <(grep -vE '^\s*(#|$)' "$S/remove.txt")
+fi
+
+say "services"
+systemctl daemon-reload
+if [[ -s $S/services.txt ]]; then
+  systemctl enable $(grep -vE '^\s*(#|$)' "$S/services.txt") 2>&1 | grep -v '^Created symlink' || true
+fi
+systemctl try-restart r36-hotkeyd.service || true
+sync
+say "done"

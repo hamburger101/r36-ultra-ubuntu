@@ -1,0 +1,744 @@
+// SPDX-License-Identifier: (GPL-2.0+ OR MIT)
+/*
+ * R36 Ultra (RK3326, 720x720) — device tree for the R36 Ultra Ubuntu project.
+ *
+ * Based on ROCKNIX rk3326-gameconsole-eeclone.dts
+ *   Copyright (c) 2024-present ROCKNIX, (c) 2025 Danil Zagoskin
+ * with R36 Ultra-specific values taken from ArkOS4Clone's
+ * rk3326-r36ultra-linux.dtb (see docs/gpio-map.md). Every change from the
+ * ROCKNIX file is marked "R36U:".
+ *
+ * SAFETY: the internal eMMC (stock firmware) is disabled below. This stops
+ * THIS Linux kernel from seeing or writing it. It is a Linux-level protection,
+ * not an absolute guarantee (bootloaders, other kernels/DTBs are outside it).
+ */
+
+/dts-v1/;
+#include <dt-bindings/gpio/gpio.h>
+#include <dt-bindings/input/input.h>
+#include <dt-bindings/interrupt-controller/irq.h>
+#include <dt-bindings/leds/common.h>
+#include <dt-bindings/pinctrl/rockchip.h>
+#include "rk3326.dtsi"
+
+/ {
+	model = "R36 Ultra";
+	compatible = "r36,r36ultra", "gameconsole,eeclone", "rockchip,rk3326";
+
+	/* R36U: no eMMC alias (disabled); SD card is mmc0 -> /dev/mmcblk0 */
+	aliases {
+		mmc0 = &sdmmc;
+		mmc1 = &sdio;
+		serial2 = &uart5;
+	};
+
+	chosen {
+		stdout-path = "serial2:1500000n8";
+	};
+
+	backlight: backlight {
+		compatible = "pwm-backlight";
+		pwms = <&pwm1 0 25000 0>;
+		/* linear 0..255 */
+		brightness-levels = <0 255>;
+		num-interpolated-steps = <255>;
+		default-brightness-level = <200>;	/* R36U: stock default 200 */
+	};
+
+	battery: battery {
+		compatible = "simple-battery";
+		/* R36U: stock design capacity 2832 mAh (ROCKNIX generic: 4000 mAh) */
+		charge-full-design-microamp-hours = <2832000>;
+		charge-term-current-microamp = <200000>;
+		constant-charge-current-max-microamp = <1500000>;
+		constant-charge-voltage-max-microvolt = <4200000>;
+		factory-internal-resistance-micro-ohms = <100000>;
+		voltage-max-design-microvolt = <4100000>;
+		voltage-min-design-microvolt = <3300000>;
+
+		/* identical to the stock R36 Ultra ocv_table */
+		ocv-capacity-celsius = <20>;
+		ocv-capacity-table-0 =
+			<4046950 100>, <4001920 95>, <3967900 90>, <3940000 85>,
+			<3910000 80>, <3870000 75>, <3830000 70>, <3790000 65>,
+			<3750000 60>, <3720000 55>, <3690000 50>, <3650000 45>,
+			<3610000 40>, <3570000 35>, <3540000 30>, <3500000 25>,
+			<3460000 20>, <3420000 15>, <3380000 10>, <3340000 5>,
+			<3300000 0>;
+	};
+
+	/* R36U: enabled, thresholds from stock "rg351-keys" */
+	adc_keys: adc-keys {
+		compatible = "adc-keys";
+		io-channels = <&saradc 2>;
+		io-channel-names = "buttons";
+		keyup-threshold-microvolt = <1800000>;
+		poll-interval = <50>;
+		status = "okay";
+
+		button-vol-up {
+			press-threshold-microvolt = <15820>;
+			label = "VOLUMEUP";
+			linux,code = <KEY_VOLUMEUP>;
+		};
+
+		button-vol-down {
+			press-threshold-microvolt = <292821>;
+			label = "VOLUMEDOWN";
+			linux,code = <KEY_VOLUMEDOWN>;
+		};
+	};
+
+	joypad: joypad {
+		compatible = "rocknix-singleadc-joypad";
+
+		joypad-name = "R36 Ultra Gamepad";	/* R36U */
+		joypad-vendor = <0x0001>;
+		joypad-product = <0x1188>;
+		joypad-revision = <0x0188>;
+		status = "okay";
+
+		pinctrl-names = "default";
+		pinctrl-0 = <&btn_pins>;
+
+		io-channel-names = "amux_adc";
+		io-channels = <&saradc 1>;
+		amux-count = <4>;
+		amux-channel-mapping = <2 3 1 0>;
+		/* R36U: mux enable is GPIO2_B3 on the R36 Ultra (ROCKNIX generic: B4) */
+		amux-en-gpios = <&gpio2 RK_PB3 GPIO_ACTIVE_LOW>;
+		amux-a-gpios = <&gpio2 RK_PC0 GPIO_ACTIVE_LOW>;
+		amux-b-gpios = <&gpio2 RK_PB7 GPIO_ACTIVE_LOW>;
+
+		button-adc-scale = <2>;
+		button-adc-deadzone = <64>;
+		button-adc-fuzz = <32>;
+		button-adc-flat = <32>;
+
+		abs_x-p-tuning = <200>;
+		abs_x-n-tuning = <200>;
+		abs_y-p-tuning = <200>;
+		abs_y-n-tuning = <200>;
+		abs_rx-p-tuning = <200>;
+		abs_rx-n-tuning = <200>;
+		abs_ry-p-tuning = <200>;
+		abs_ry-n-tuning = <200>;
+
+		poll-interval = <10>;
+
+		/* Stick directions: verified by r36-selftest; add invert-absx etc. here if needed */
+
+		sw1 { gpios = <&gpio3 RK_PC6 GPIO_ACTIVE_LOW>; label = "DPAD-UP"; linux,code = <BTN_DPAD_UP>; };
+		sw2 { gpios = <&gpio3 RK_PC7 GPIO_ACTIVE_LOW>; label = "DPAD-DOWN"; linux,code = <BTN_DPAD_DOWN>; };
+		sw3 { gpios = <&gpio3 RK_PC4 GPIO_ACTIVE_LOW>; label = "DPAD-LEFT"; linux,code = <BTN_DPAD_LEFT>; };
+		sw4 { gpios = <&gpio3 RK_PC5 GPIO_ACTIVE_LOW>; label = "DPAD-RIGHT"; linux,code = <BTN_DPAD_RIGHT>; };
+		sw5 { gpios = <&gpio3 RK_PC0 GPIO_ACTIVE_LOW>; label = "BTN-A"; linux,code = <BTN_EAST>; };
+		sw6 { gpios = <&gpio3 RK_PC1 GPIO_ACTIVE_LOW>; label = "BTN-B"; linux,code = <BTN_SOUTH>; };
+		sw7 { gpios = <&gpio3 RK_PC3 GPIO_ACTIVE_LOW>; label = "BTN-Y"; linux,code = <BTN_WEST>; };
+		sw8 { gpios = <&gpio3 RK_PC2 GPIO_ACTIVE_LOW>; label = "BTN-X"; linux,code = <BTN_NORTH>; };
+		sw11 { gpios = <&gpio2 RK_PB5 GPIO_ACTIVE_LOW>; label = "BTN-L3"; linux,code = <BTN_THUMBL>; };
+		sw12 { gpios = <&gpio2 RK_PB6 GPIO_ACTIVE_LOW>; label = "BTN-R3"; linux,code = <BTN_THUMBR>; };
+		sw13 { gpios = <&gpio3 RK_PB2 GPIO_ACTIVE_LOW>; label = "BTN-FN"; linux,code = <BTN_MODE>; };
+		sw15 { gpios = <&gpio3 RK_PB5 GPIO_ACTIVE_LOW>; label = "BTN-L1"; linux,code = <BTN_TL>; };
+		sw16 { gpios = <&gpio3 RK_PB3 GPIO_ACTIVE_LOW>; label = "BTN-R1"; linux,code = <BTN_TR>; };
+		sw19 { gpios = <&gpio3 RK_PD0 GPIO_ACTIVE_LOW>; label = "BTN-SELECT"; linux,code = <BTN_SELECT>; };
+		sw20 { gpios = <&gpio3 RK_PB4 GPIO_ACTIVE_LOW>; label = "BTN-R2"; linux,code = <BTN_TR2>; };
+		sw21 { gpios = <&gpio3 RK_PB6 GPIO_ACTIVE_LOW>; label = "BTN-L2"; linux,code = <BTN_TL2>; };
+		sw22 { gpios = <&gpio3 RK_PD1 GPIO_ACTIVE_LOW>; label = "BTN-START"; linux,code = <BTN_START>; };
+	};
+
+	leds: gpio-leds {
+		compatible = "gpio-leds";
+		pinctrl-0 = <&led_pins>;
+		pinctrl-names = "default";
+
+		led-0 {
+			color = <LED_COLOR_ID_RED>;
+			default-state = "off";
+			function = LED_FUNCTION_CHARGING;
+			linux,default-trigger = "none";
+			gpios = <&gpio0 RK_PC1 GPIO_ACTIVE_HIGH>;
+		};
+
+		led-1 {
+			color = <LED_COLOR_ID_BLUE>;
+			default-state = "on";
+			function = LED_FUNCTION_STATUS;
+			linux,default-trigger = "default-on";
+			gpios = <&gpio0 RK_PA0 GPIO_ACTIVE_HIGH>;
+		};
+	};
+
+	/* R36U: vibration motor on GPIO3_A6 (stock "rumble-gpio", active high) */
+	vibrator {
+		compatible = "gpio-vibrator";
+		enable-gpios = <&gpio3 RK_PA6 GPIO_ACTIVE_HIGH>;
+		pinctrl-0 = <&rumble_pin>;
+		pinctrl-names = "default";
+	};
+
+	/*
+	 * R36U: the R36 Ultra has no external speaker amplifier (stock DTB has
+	 * none); the speaker is driven by the RK817 SPKO output.
+	 * Headphone detect GPIO2_C6 is ACTIVE LOW in the stock R36 Ultra DTB
+	 * (ROCKNIX generic: active high) — verified by r36-selftest.
+	 */
+	rk817-sound {
+		compatible = "simple-audio-card";
+		pinctrl-names = "default";
+		pinctrl-0 = <&hp_det>;
+		simple-audio-card,name = "rk817_int";
+		simple-audio-card,format = "i2s";
+		simple-audio-card,hp-det-gpios = <&gpio2 RK_PC6 GPIO_ACTIVE_LOW>;
+		simple-audio-card,mclk-fs = <256>;
+		simple-audio-card,widgets =
+			"Headphone", "Headphones",
+			"Speaker", "Internal Speakers";
+		simple-audio-card,routing =
+			"Headphones", "HPOL",
+			"Headphones", "HPOR",
+			"Internal Speakers", "SPKO";
+
+		simple-audio-card,codec {
+			sound-dai = <&rk817>;
+		};
+
+		simple-audio-card,cpu {
+			sound-dai = <&i2s1_2ch>;
+		};
+	};
+
+	/* R36U: RK915 Wi-Fi power sequence (stock: reset GPIO0_A2 active low, 200 ms) */
+	sdio_pwrseq: sdio-pwrseq {
+		compatible = "mmc-pwrseq-simple";
+		pinctrl-0 = <&wifi_enable_h>;
+		pinctrl-names = "default";
+		post-power-on-delay-ms = <200>;
+		reset-gpios = <&gpio0 RK_PA2 GPIO_ACTIVE_LOW>;
+	};
+
+	vccsys: vccsys {
+		compatible = "regulator-fixed";
+		regulator-name = "vcc5v0_sys";
+		regulator-always-on;
+		regulator-boot-on;
+		regulator-min-microvolt = <5000000>;
+		regulator-max-microvolt = <5000000>;
+	};
+
+	/* R36U: USB host VBUS switch GPIO3_A4 (stock "vbus_host") */
+	vcc_host: vcc_host {
+		compatible = "regulator-fixed";
+		regulator-name = "vcc_host";
+		regulator-min-microvolt = <5000000>;
+		regulator-max-microvolt = <5000000>;
+		gpio = <&gpio3 RK_PA4 GPIO_ACTIVE_HIGH>;
+		pinctrl-0 = <&vcc5_usb>;
+		pinctrl-names = "default";
+		enable-active-high;
+		vin-supply = <&usb_midu>;
+	};
+};
+
+&dmc {
+	center-supply = <&vdd_logic>;
+	status = "okay";
+};
+
+&cpu0 { cpu-supply = <&vdd_arm>; };
+&cpu1 { cpu-supply = <&vdd_arm>; };
+&cpu2 { cpu-supply = <&vdd_arm>; };
+&cpu3 { cpu-supply = <&vdd_arm>; };
+
+&cru {
+	assigned-clocks = <&cru PLL_NPLL>,
+		<&cru ACLK_BUS_PRE>, <&cru ACLK_PERI_PRE>,
+		<&cru HCLK_BUS_PRE>, <&cru HCLK_PERI_PRE>,
+		<&cru PCLK_BUS_PRE>, <&cru SCLK_GPU>;
+	assigned-clock-rates = <1188000000>,
+		<200000000>, <200000000>,
+		<150000000>, <150000000>,
+		<100000000>, <200000000>;
+};
+
+&display_subsystem {
+	status = "okay";
+};
+
+&dsi {
+	status = "okay";
+
+	ports {
+		mipi_out: port@1 {
+			reg = <1>;
+			mipi_out_panel: endpoint {
+				remote-endpoint = <&mipi_in_panel>;
+			};
+		};
+	};
+
+	internal_display: panel@0 {
+		reg = <0>;
+		backlight = <&backlight>;
+		/* R36U: reset GPIO3_D3 and enable GPIO3_A3 (ROCKNIX generic: reset GPIO3_B7, no enable) */
+		reset-gpios = <&gpio3 RK_PD3 GPIO_ACTIVE_LOW>;
+		enable-gpios = <&gpio3 RK_PA3 GPIO_ACTIVE_HIGH>;
+		/* R36U: ROCKNIX's GPIO0_B5 "vcc18_lcd0" switch is not used by the stock
+		   R36 Ultra DTB, so that pin is left untouched; panel IO from vcc1v8_soc */
+		iovcc-supply = <&vcc1v8_soc>;
+		pinctrl-names = "default";
+		pinctrl-0 = <&lcd_pins>;
+
+		/* Panel init sequence: byte-identical in stock R36 Ultra DTB and ROCKNIX eeclone */
+		compatible = "rocknix,generic-dsi";
+		panel_description =
+			"G size=153,85 delays=20,20,20,120,20 format=rgb888 lanes=4 flags=0xe03",
+			"M clock=50000 horizontal=720,140,80,140 vertical=720,20,4,20 default=1",
+			"I seq=b9f11283",
+			"I seq=b1000000da80",
+			"I seq=b23c1230",
+			"I seq=b31010282803ff00000000",
+			"I seq=b480",
+			"I seq=b50a0a",
+			"I seq=b69797",
+			"I seq=b82622f013",
+			"I seq=ba338105f90e0e2000000000000000442500900a0000014f01000037",
+			"I seq=bc47",
+			"I seq=bf021100",
+			"I seq=c0737350500000127000",
+			"I seq=c12500323277e4ffffcccc7777",
+			"I seq=c68200bfff00ff",
+			"I seq=c7b8000a000000",
+			"I seq=c810401e02",
+			"I seq=cc0b",
+			"I seq=e0000b102c3d3f423a070d0f131513140f16000b102c3d3f423a070d0f131513140f16",
+			"I seq=e307070b0b0b0b00000000ff00c010",
+			"I seq=e9c8100a000080811231234f86a000470800000c00000000000c00000098028baf4602888888888898138baf5713888888888800000000000000000000000000",
+			"I seq=ea970c090909780000000000009f318ba8317588888888889f208ba820648888888888230000027100000000000000000000000000000040808100000000",
+			"I seq=efffff01",
+			"I seq=11 wait=250",
+			"I seq=29 wait=50";
+
+		port {
+			mipi_in_panel: endpoint {
+				remote-endpoint = <&mipi_out_panel>;
+			};
+		};
+	};
+};
+
+&dsi_dphy {
+	status = "okay";
+};
+
+&gpu {
+	mali-supply = <&vdd_logic>;
+	status = "okay";
+};
+
+&i2c0 {
+	clock-frequency = <400000>;
+	i2c-scl-falling-time-ns = <16>;
+	i2c-scl-rising-time-ns = <280>;
+	status = "okay";
+
+	rk817: pmic@20 {
+		compatible = "rockchip,rk817";
+		reg = <0x20>;
+		interrupt-parent = <&gpio0>;
+		interrupts = <RK_PB2 IRQ_TYPE_LEVEL_LOW>;
+		clock-output-names = "rk808-clkout1", "xin32k";
+		clock-names = "mclk";
+		clocks = <&cru SCLK_I2S1_OUT>;
+		pinctrl-names = "default";
+		pinctrl-0 = <&pmic_int>, <&i2s1_2ch_mclk>;
+		rockchip,system-power-controller;
+		wakeup-source;
+		#clock-cells = <1>;
+		#sound-dai-cells = <0>;
+
+		vcc1-supply = <&vccsys>;
+		vcc2-supply = <&vccsys>;
+		vcc3-supply = <&vccsys>;
+		vcc4-supply = <&vccsys>;
+		vcc5-supply = <&vccsys>;
+		vcc6-supply = <&vccsys>;
+		vcc7-supply = <&vcc_3v0>;
+		vcc8-supply = <&vccsys>;
+
+		regulators {
+			vdd_logic: DCDC_REG1 {
+				regulator-name = "vdd_logic";
+				regulator-min-microvolt = <950000>;
+				regulator-max-microvolt = <1350000>;
+				regulator-initial-mode = <0x02>;
+				regulator-ramp-delay = <6001>;
+				regulator-always-on;
+				regulator-boot-on;
+				regulator-state-mem {
+					regulator-on-in-suspend;
+					regulator-suspend-microvolt = <950000>;
+				};
+			};
+
+			vdd_arm: DCDC_REG2 {
+				regulator-name = "vdd_arm";
+				regulator-min-microvolt = <850000>;
+				regulator-max-microvolt = <1350000>;
+				regulator-ramp-delay = <6001>;
+				regulator-initial-mode = <0x02>;
+				regulator-always-on;
+				regulator-boot-on;
+				regulator-state-mem {
+					regulator-off-in-suspend;
+					regulator-suspend-microvolt = <950000>;
+				};
+			};
+
+			vcc_ddr: DCDC_REG3 {
+				regulator-name = "vcc_ddr";
+				regulator-always-on;
+				regulator-boot-on;
+				regulator-initial-mode = <0x02>;
+				regulator-state-mem {
+					regulator-on-in-suspend;
+				};
+			};
+
+			vcc_3v0: DCDC_REG4 {
+				regulator-name = "vcc_3v0";
+				regulator-min-microvolt = <3000000>;
+				regulator-max-microvolt = <3000000>;
+				regulator-initial-mode = <0x02>;
+				regulator-always-on;
+				regulator-boot-on;
+				regulator-state-mem {
+					regulator-off-in-suspend;
+					regulator-suspend-microvolt = <3000000>;
+				};
+			};
+
+			vcc_1v0: LDO_REG1 {
+				regulator-name = "vcc_1v0";
+				regulator-always-on;
+				regulator-boot-on;
+				regulator-min-microvolt = <1000000>;
+				regulator-max-microvolt = <1000000>;
+				regulator-state-mem {
+					regulator-on-in-suspend;
+					regulator-suspend-microvolt = <1000000>;
+				};
+			};
+
+			vcc1v8_soc: LDO_REG2 {
+				regulator-name = "vcc1v8_soc";
+				regulator-min-microvolt = <1800000>;
+				regulator-max-microvolt = <1800000>;
+				regulator-always-on;
+				regulator-boot-on;
+				regulator-state-mem {
+					regulator-on-in-suspend;
+					regulator-suspend-microvolt = <1800000>;
+				};
+			};
+
+			vcc1v0_soc: LDO_REG3 {
+				regulator-name = "vcc1v0_soc";
+				regulator-min-microvolt = <1000000>;
+				regulator-max-microvolt = <1000000>;
+				regulator-always-on;
+				regulator-boot-on;
+				regulator-state-mem {
+					regulator-on-in-suspend;
+					regulator-suspend-microvolt = <1000000>;
+				};
+			};
+
+			vcc3v0_pmu: LDO_REG4 {
+				regulator-name = "vcc3v0_pmu";
+				regulator-min-microvolt = <3000000>;
+				regulator-max-microvolt = <3000000>;
+				regulator-always-on;
+				regulator-boot-on;
+				regulator-state-mem {
+					regulator-on-in-suspend;
+					regulator-suspend-microvolt = <3000000>;
+				};
+			};
+
+			vccio_sd: LDO_REG5 {
+				regulator-name = "vccio_sd";
+				regulator-min-microvolt = <1800000>;
+				regulator-max-microvolt = <3300000>;
+				regulator-always-on;
+				regulator-boot-on;
+				regulator-state-mem {
+					regulator-on-in-suspend;
+					regulator-suspend-microvolt = <3300000>;
+				};
+			};
+
+			vcc_sd: LDO_REG6 {
+				regulator-name = "vcc_sd";
+				regulator-min-microvolt = <1800000>;
+				regulator-max-microvolt = <3300000>;
+				regulator-state-mem {
+					regulator-on-in-suspend;
+					regulator-suspend-microvolt = <3300000>;
+				};
+			};
+
+			vcc2v8_dvp: LDO_REG7 {
+				regulator-name = "vcc2v8_dvp";
+				regulator-min-microvolt = <1800000>;
+				regulator-max-microvolt = <3300000>;
+				regulator-always-on;
+				regulator-boot-on;
+				regulator-state-mem {
+					regulator-off-in-suspend;
+					regulator-suspend-microvolt = <3300000>;
+				};
+			};
+
+			vcc3v0_dvp: LDO_REG8 {
+				regulator-name = "vcc3v0_dvp";
+				regulator-min-microvolt = <3000000>;
+				regulator-max-microvolt = <3000000>;
+				regulator-always-on;
+				regulator-boot-on;
+				regulator-state-mem {
+					regulator-on-in-suspend;
+					regulator-suspend-microvolt = <3000000>;
+				};
+			};
+
+			vdd1v5_dvp: LDO_REG9 {
+				regulator-name = "vdd1v5_dvp";
+				regulator-min-microvolt = <1500000>;
+				regulator-max-microvolt = <1500000>;
+				regulator-always-on;
+				regulator-boot-on;
+				regulator-state-mem {
+					regulator-off-in-suspend;
+					regulator-suspend-microvolt = <1500000>;
+				};
+			};
+
+			usb_midu: BOOST {
+				regulator-name = "usb_midu";
+				regulator-min-microvolt = <4900000>;
+				regulator-max-microvolt = <5400000>;
+				regulator-always-on;
+				regulator-boot-on;
+			};
+		};
+
+		rk817_charger: charger {
+			monitored-battery = <&battery>;
+			rockchip,resistor-sense-micro-ohms = <10000>;
+			rockchip,sleep-enter-current-microamp = <300000>;
+			rockchip,sleep-filter-current-microamp = <100000>;
+		};
+
+		rk817_codec: codec {
+			rockchip,mic-in-differential;
+		};
+	};
+};
+
+&i2s1_2ch {
+	status = "okay";
+	#sound-dai-cells = <0>;
+};
+
+&io_domains {
+	vccio1-supply = <&vcc2v8_dvp>;
+	vccio2-supply = <&vccio_sd>;
+	vccio3-supply = <&vcc1v8_soc>;
+	vccio4-supply = <&vcc_3v0>;
+	vccio5-supply = <&vcc_3v0>;
+	vccio6-supply = <&vcc1v8_soc>;
+	status = "okay";
+};
+
+&pmu_io_domains {
+	pmuio1-supply = <&vcc3v0_pmu>;
+	pmuio2-supply = <&vcc3v0_pmu>;
+	status = "okay";
+};
+
+&pwm1 {
+	status = "okay";
+};
+
+&saradc {
+	vref-supply = <&vcc1v8_soc>;
+	status = "okay";
+};
+
+/* microSD slot — the only storage this Linux uses */
+&sdmmc {
+	cap-sd-highspeed;
+	card-detect-delay = <800>;
+	cd-gpios = <&gpio0 RK_PA3 GPIO_ACTIVE_LOW>;
+	sd-uhs-sdr12;
+	sd-uhs-sdr25;
+	sd-uhs-sdr50;
+	sd-uhs-sdr104;
+	vqmmc-supply = <&vccio_sd>;
+	vmmc-supply = <&vcc_sd>;
+	status = "okay";
+};
+
+/* R36U: RK915 Wi-Fi on SDIO (layout per rk915 driver binding; pins from stock DTB) */
+&sdio {
+	#address-cells = <1>;
+	#size-cells = <0>;
+	cap-sd-highspeed;
+	cap-sdio-irq;
+	keep-power-in-suspend;
+	mmc-pwrseq = <&sdio_pwrseq>;
+	max-frequency = <50000000>;
+	no-sd;
+	no-mmc;
+	non-removable;
+	vqmmc-supply = <&vcc2v8_dvp>;
+	vmmc-supply = <&vcc3v0_dvp>;
+	status = "okay";
+
+	wifi@1 {
+		compatible = "rockchip,rk915";
+		reg = <1>;
+		interrupt-names = "host-wake";
+		interrupt-parent = <&gpio0>;
+		/* stock: WIFI,host_wake_irq = <&gpio0 RK_PA1 active-high> */
+		interrupts = <RK_PA1 IRQ_TYPE_LEVEL_HIGH>;
+		pinctrl-0 = <&wifi_host_wake_l>;
+		pinctrl-names = "default";
+	};
+};
+
+/* R36U SAFETY: internal eMMC with the stock firmware is invisible to this Linux */
+&emmc {
+	status = "disabled";
+};
+
+&tsadc {
+	status = "okay";
+};
+
+&u2phy {
+	status = "okay";
+	u2phy_host: host-port {
+		status = "okay";
+	};
+	u2phy_otg: otg-port {
+		status = "okay";
+	};
+};
+
+&usb20_otg {
+	/delete-property/ usb-role-switch;
+	/delete-property/ role-switch-default-mode;
+	vbus-supply = <&vcc_host>;
+	status = "okay";
+};
+
+&vopb {
+	status = "okay";
+};
+
+&vopb_mmu {
+	status = "okay";
+};
+
+/*
+ * R36U: serial console on UART5 data pins only (GPIO3_A1/A2), like the stock
+ * firmware's FIQ debugger. px30.dtsi also gives UART5 its CTS/RTS pins, which on
+ * the R36 Ultra are the LCD enable (GPIO3_A3) and charger detect (GPIO3_A5):
+ * claiming them left the screen dark on the first on-device boot (2026-12-25:
+ * "pin gpio3-3 already requested by ff178000.serial").
+ */
+&uart5 {
+	pinctrl-0 = <&uart5_xfer>;
+	status = "okay";
+};
+
+&uart2 {
+	status = "disabled";
+};
+
+&pinctrl {
+	btns {
+		btn_pins: btn-pins {
+			rockchip,pins =
+				<2 RK_PB5 RK_FUNC_GPIO &pcfg_pull_up>,
+				<2 RK_PB6 RK_FUNC_GPIO &pcfg_pull_up>,
+				<3 RK_PB2 RK_FUNC_GPIO &pcfg_pull_up>,
+				<3 RK_PB3 RK_FUNC_GPIO &pcfg_pull_up>,
+				<3 RK_PB4 RK_FUNC_GPIO &pcfg_pull_up>,
+				<3 RK_PB5 RK_FUNC_GPIO &pcfg_pull_up>,
+				<3 RK_PB6 RK_FUNC_GPIO &pcfg_pull_up>,
+				<3 RK_PC0 RK_FUNC_GPIO &pcfg_pull_up>,
+				<3 RK_PC1 RK_FUNC_GPIO &pcfg_pull_up>,
+				<3 RK_PC2 RK_FUNC_GPIO &pcfg_pull_up>,
+				<3 RK_PC3 RK_FUNC_GPIO &pcfg_pull_up>,
+				<3 RK_PC4 RK_FUNC_GPIO &pcfg_pull_up>,
+				<3 RK_PC5 RK_FUNC_GPIO &pcfg_pull_up>,
+				<3 RK_PC6 RK_FUNC_GPIO &pcfg_pull_up>,
+				<3 RK_PC7 RK_FUNC_GPIO &pcfg_pull_up>,
+				<3 RK_PD0 RK_FUNC_GPIO &pcfg_pull_up>,
+				<3 RK_PD1 RK_FUNC_GPIO &pcfg_pull_up>;
+		};
+	};
+
+	headphone {
+		hp_det: hp-det {
+			rockchip,pins = <2 RK_PC6 RK_FUNC_GPIO &pcfg_pull_up>;
+		};
+	};
+
+	gpio-lcd {
+		/* R36U: reset GPIO3_D3, enable GPIO3_A3 */
+		lcd_pins: lcd-pins {
+			rockchip,pins =
+				<3 RK_PD3 RK_FUNC_GPIO &pcfg_pull_none>,
+				<3 RK_PA3 RK_FUNC_GPIO &pcfg_pull_none>;
+		};
+	};
+
+	vcc5-usb {
+		vcc5_usb: vcc5-usb {
+			rockchip,pins = <3 RK_PA4 RK_FUNC_GPIO &pcfg_pull_none>;
+		};
+	};
+
+	gpio-led {
+		led_pins: led-pins {
+			rockchip,pins =
+				<0 RK_PA0 RK_FUNC_GPIO &pcfg_pull_none>,
+				<0 RK_PC1 RK_FUNC_GPIO &pcfg_pull_none>;
+		};
+	};
+
+	rumble {
+		rumble_pin: rumble-pin {
+			rockchip,pins = <3 RK_PA6 RK_FUNC_GPIO &pcfg_pull_none>;
+		};
+	};
+
+	pmic {
+		pmic_int: pmic-int {
+			rockchip,pins = <0 RK_PB2 RK_FUNC_GPIO &pcfg_pull_up>;
+		};
+	};
+
+	wifi {
+		wifi_enable_h: wifi-enable-h {
+			rockchip,pins = <0 RK_PA2 RK_FUNC_GPIO &pcfg_pull_none>;
+		};
+		wifi_host_wake_l: wifi-host-wake-l {
+			rockchip,pins = <0 RK_PA1 RK_FUNC_GPIO &pcfg_pull_down>;
+		};
+	};
+};

@@ -1,0 +1,9 @@
+First version with the settings menu.
+- Settings menu on the screen, controller only
+- Wi-Fi: find networks, type passwords on
+  the on-screen keyboard
+- Bluetooth via a USB adapter
+- Sound: volume, speaker/headphone output
+- Brightness, system information
+- Signed updates from GitHub
+- Battery and memory tuning

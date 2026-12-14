@@ -1,0 +1,402 @@
+"""R36 Ultra settings menu (runs on the screen at start-up, controller only).
+
+D-pad or left stick = move, A = choose, B = back, POWER = power menu.
+"""
+import glob
+import os
+import subprocess
+import sys
+import textwrap
+import time
+
+from r36selftest import hw
+
+from . import audio, net, ui, update
+
+SELFTEST_DONE = "/var/lib/r36/selftest-done"
+A, B, LEFT, RIGHT = ui.A, ui.B, ui.LEFT, ui.RIGHT
+
+
+def battery():
+    for p in glob.glob("/sys/class/power_supply/*"):
+        if hw.read(p + "/type") == "Battery":
+            cap = hw.read(p + "/capacity")
+            st = hw.read(p + "/status")
+            return (int(cap) if cap.isdigit() else None), st
+    return None, ""
+
+
+def online():
+    return bool(hw.run(["ip", "route", "show", "default"]).strip())
+
+
+def wrap(text, width=43, limit=9):
+    lines = []
+    for para in str(text).splitlines() or [""]:
+        lines += textwrap.wrap(para, width) or [""]
+    return lines[:limit]
+
+
+class Menu:
+    def __init__(self):
+        self.ui = ui.UI()
+
+    # --- helpers --------------------------------------------------------
+    def refresh_status(self):
+        cap, st = battery()
+        chg = "+" if st in ("Charging", "Full") else ""
+        self.ui.status = f"{cap}%{chg}" if cap is not None else ""
+
+    def busy(self, title, *lines):
+        self.ui.draw(title, ["", *lines, "", "Please wait..."], "")
+
+    def slider(self, title, label, get, change, hint=""):
+        self.ui.flush()
+        while True:
+            v = get()
+            bar = "#" * ((v or 0) // 5)
+            self.ui.draw(title, ["", f"{label}: {v if v is not None else '?'}%", "",
+                                 f"[{bar:<20}]", "", hint], "LEFT / RIGHT = change    B = back")
+            k = self.ui.key()
+            if k == LEFT:
+                change(-1)
+            elif k == RIGHT:
+                change(+1)
+            elif k in (A, B):
+                return
+
+    # --- main menu ------------------------------------------------------
+    def run(self):
+        if not os.path.exists(SELFTEST_DONE):
+            self.selftest()
+        idx = 0
+        while True:
+            self.refresh_status()
+            upd = hw.read("/run/r36-update/status.json")
+            new = '"available": true' in upd
+            state, conn, ip = net.wifi_status()
+            items = ["Wi-Fi", "Bluetooth", "Sound", "Display",
+                     "Updates" + ("   ** NEW VERSION **" if new else ""),
+                     "Hardware self-test", "System information", "Restart / Power off"]
+            header = [f"R36 Ultra Ubuntu {update.current_version()}",
+                      f"Wi-Fi: {conn or state}" + (f"  {ip}" if ip else "")]
+            r = self.ui.menu("SETTINGS", items, "A = choose   POWER = power menu",
+                             index=idx, header=header, timeout=30)
+            if r == "timeout":
+                continue
+            if r is None:
+                continue
+            idx = r
+            try:
+                [self.wifi, self.bluetooth, self.sound, self.display, self.updates,
+                 self.selftest, self.sysinfo, self.power][r]()
+            except Exception as e:  # noqa: BLE001 - never leave the screen dead
+                self.ui.message("SOMETHING WENT WRONG", wrap(repr(e)))
+
+    # --- Wi-Fi ----------------------------------------------------------
+    def wifi(self):
+        idx = 0
+        while True:
+            state, conn, ip = net.wifi_status()
+            header = [f"Status:  {state}", f"Network: {conn or '-'}", f"Address: {ip or '-'}"]
+            r = self.ui.menu("WI-FI", ["Find networks and connect", "Saved networks (forget)"],
+                             index=idx, header=header)
+            if r is None:
+                return
+            idx = r
+            if r == 0:
+                self.wifi_connect()
+            else:
+                self.wifi_forget()
+
+    def wifi_connect(self):
+        if not net.wifi_device():
+            self.ui.message("WI-FI", ["No Wi-Fi hardware was found.", "",
+                                      "A USB Wi-Fi adapter on the USB-C port", "(with an OTG adapter) can be used."])
+            return
+        self.busy("WI-FI", "Searching for networks...")
+        nets = net.wifi_list()
+        if not nets:
+            self.ui.message("WI-FI", ["No networks found.", "", "Only 2.4 GHz networks work with the",
+                                      "built-in Wi-Fi. Move closer and try again."])
+            return
+        labels = [f"{'*' if n['inuse'] else ' '} {n['signal']:>3}%  {n['ssid'][:30]}{' (lock)' if n['secure'] else ''}"
+                  for n in nets]
+        r = self.ui.menu("CHOOSE A NETWORK", labels, header=["* = connected now"])
+        if r is None:
+            return
+        n = nets[r]
+        if n["ssid"] in net.wifi_saved():
+            self.busy("WI-FI", f"Connecting to {n['ssid'][:30]}")
+            out = hw.run(["nmcli", "--wait", "45", "con", "up", "id", n["ssid"]], timeout=60)
+            ok = "successfully activated" in out
+            if ok:
+                self.ui.message("WI-FI", ["Connected.", "", n["ssid"][:43]])
+                return
+        pw = None
+        if n["secure"]:
+            pw = self.ui.text_input("WI-FI PASSWORD", f"Password for {n['ssid'][:28]}:")
+            if pw is None:
+                return
+        self.busy("WI-FI", f"Connecting to {n['ssid'][:30]}")
+        ok, out = net.wifi_connect(n["ssid"], pw)
+        if ok:
+            self.ui.message("WI-FI", ["Connected!", "", n["ssid"][:43], "",
+                                      "It will reconnect automatically."])
+        else:
+            self.ui.message("WI-FI: NOT CONNECTED", ["Could not connect.", "",
+                                                     "Check the password (capitals matter).",
+                                                     "Only 2.4 GHz networks work.", "", *wrap(out, limit=5)])
+
+    def wifi_forget(self):
+        saved = net.wifi_saved()
+        if not saved:
+            self.ui.message("SAVED NETWORKS", ["No saved networks."])
+            return
+        r = self.ui.menu("FORGET A NETWORK", saved)
+        if r is not None and self.ui.confirm("FORGET?", ["", f"Forget {saved[r][:35]}?"]):
+            net.wifi_forget(saved[r])
+
+    # --- Bluetooth ------------------------------------------------------
+    def bluetooth(self):
+        if not net.bt_present():
+            self.ui.message("BLUETOOTH", [
+                "No Bluetooth adapter found.", "",
+                "The R36 Ultra has no built-in Bluetooth",
+                "(its RK915 chip is Wi-Fi only).", "",
+                "Plug a USB Bluetooth adapter into the",
+                "USB-C port with an OTG adapter, then",
+                "open this menu again."])
+            return
+        idx = 0
+        while True:
+            r = self.ui.menu("BLUETOOTH", ["Find and pair a device", "Paired devices (remove)"], index=idx)
+            if r is None:
+                return
+            idx = r
+            if r == 0:
+                self.busy("BLUETOOTH", "Searching for 12 seconds...", "Put your device in pairing mode.")
+                devs = net.bt_scan()
+                if not devs:
+                    self.ui.message("BLUETOOTH", ["No devices found."])
+                    continue
+                c = self.ui.menu("CHOOSE A DEVICE", [f"{d['name'][:30]}" for d in devs])
+                if c is None:
+                    continue
+                self.busy("BLUETOOTH", f"Pairing {devs[c]['name'][:30]}")
+                ok, out = net.bt_pair(devs[c]["mac"])
+                self.ui.message("BLUETOOTH", ["Paired and connected." if ok else "Pairing failed.", "",
+                                              *wrap(out, limit=8)])
+            else:
+                devs = net.bt_paired()
+                if not devs:
+                    self.ui.message("BLUETOOTH", ["No paired devices."])
+                    continue
+                c = self.ui.menu("REMOVE A DEVICE", [d["name"][:40] for d in devs])
+                if c is not None and self.ui.confirm("REMOVE?", ["", f"Remove {devs[c]['name'][:30]}?"]):
+                    net.bt_remove(devs[c]["mac"])
+
+    # --- Sound / display ------------------------------------------------
+    def sound(self):
+        idx = 0
+        while True:
+            mode = audio.get_mode()
+            r = self.ui.menu("SOUND", [f"Volume: {audio.get_volume()}%", f"Output: {mode}", "Play a test sound"],
+                             index=idx, header=["VOL+ / VOL- work everywhere."])
+            if r is None:
+                audio.save_mixer()
+                return
+            idx = r
+            if r == 0:
+                self.slider("SOUND", "Volume", audio.get_volume,
+                            lambda d: audio.change_volume(5 * d), "VOL+ / VOL- also change it.")
+            elif r == 1:
+                choices = ["auto (headphones when plugged in)", "speaker", "headphones"]
+                c = self.ui.menu("SOUND OUTPUT", choices, index=audio.MODES.index(mode))
+                if c is not None:
+                    audio.set_mode(audio.MODES[c])
+                    audio.set_route(audio.route_for(audio.MODES[c], bool(self.ui.inp.jack_state())))
+            else:
+                tone = "/tmp/r36-tone.wav"
+                if not os.path.exists(tone):
+                    hw.make_tone(tone, 660, 1.2)
+                self.busy("SOUND", "Playing a tone...")
+                hw.play(tone)
+
+    def display(self):
+        def get():
+            cur, mx = audio.brightness()
+            return round(100 * cur / mx) if cur is not None else None
+        self.slider("DISPLAY", "Brightness", get, lambda d: audio.change_brightness(0.05 * d),
+                    "FN + VOL+/- also changes it.")
+
+    # --- updates --------------------------------------------------------
+    def updates(self):
+        idx = 0
+        while True:
+            header = [f"This system: version {update.current_version()}"]
+            r = self.ui.menu("UPDATES", ["Check for R36 Ultra updates", "Ubuntu security updates"],
+                             index=idx, header=header)
+            if r is None:
+                return
+            idx = r
+            if not online():
+                self.ui.message("UPDATES", ["Not connected to the internet.", "", "Connect to Wi-Fi first",
+                                            "(Settings > Wi-Fi)."])
+                continue
+            self.wait_for_clock()
+            if r == 0:
+                self.r36_update()
+            else:
+                self.ubuntu_update()
+
+    def wait_for_clock(self):
+        if update.time_is_sane():
+            return
+        self.busy("UPDATES", "Setting the clock from the internet...")
+        for _ in range(30):
+            if update.time_is_sane():
+                return
+            time.sleep(1)
+
+    def battery_ok(self):
+        cap, st = battery()
+        if cap is None or cap >= 30 or st in ("Charging", "Full"):
+            return True
+        self.ui.message("CHARGE FIRST", [f"Battery is at {cap}%.", "",
+                                         "Plug in the charger or charge to",
+                                         "at least 30% before updating."])
+        return False
+
+    def show_log(self, title):
+        lines = []
+        last = [0.0]
+
+        def log(line):
+            lines.append(line[:43])
+            if time.monotonic() - last[0] > 0.3:
+                last[0] = time.monotonic()
+                self.ui.draw(title, lines[-15:], "Working... do not turn off")
+        return log, lines
+
+    def r36_update(self):
+        self.busy("UPDATES", "Checking for a new version...")
+        try:
+            res = update.check()
+        except update.UpdateError as e:
+            self.ui.message("UPDATES", ["Could not check for updates.", "", *wrap(str(e))])
+            return
+        m = res["manifest"]
+        if not res["available"]:
+            self.ui.message("UPDATES", ["You have the latest version.", "", f"Version {res['current']}"])
+            return
+        size = m["payload"]["size"] / 1e6
+        if not self.ui.confirm("UPDATE AVAILABLE", [f"New version:  {m['version']}",
+                                                   f"This system:  {res['current']}",
+                                                   f"Download:     {size:.1f} MB", "",
+                                                   *wrap(m.get("notes", ""), limit=8)],
+                               yes="A = download and install", no="B = not now"):
+            return
+        if not self.battery_ok():
+            return
+        last = [0.0]
+
+        def prog(done, total):
+            if time.monotonic() - last[0] > 0.4:
+                last[0] = time.monotonic()
+                pct = int(100 * done / total) if total else 0
+                self.ui.draw("DOWNLOADING", ["", f"{pct}%   {done / 1e6:.1f} / {total / 1e6:.1f} MB", "",
+                                             f"[{'#' * (pct // 5):<20}]"], "Keep Wi-Fi on")
+        try:
+            path = update.download(m, prog)
+            log, _ = self.show_log("INSTALLING")
+            update.install(m, path, log)
+        except update.UpdateError as e:
+            self.ui.message("UPDATE FAILED", ["Nothing was changed if this failed", "before installing.", "",
+                                              *wrap(str(e))])
+            return
+        if self.ui.confirm("UPDATE INSTALLED", ["", f"Version {m['version']} is installed.", "",
+                                                "Restart now to finish?"],
+                           yes="A = restart now", no="B = later"):
+            self.restart()
+
+    def ubuntu_update(self):
+        if not self.ui.confirm("UBUNTU UPDATES", ["Downloads security and bug fixes", "from Ubuntu's servers.", "",
+                                                  "This can take 5 - 20 minutes.", "Keep the handheld charged."],
+                               yes="A = start", no="B = cancel"):
+            return
+        if not self.battery_ok():
+            return
+        log, lines = self.show_log("UBUNTU UPDATES")
+        try:
+            update.apt_upgrade(log)
+        except update.UpdateError as e:
+            self.ui.message("UBUNTU UPDATES", ["Update stopped:", *wrap(str(e)), "", *lines[-6:]])
+            return
+        if os.path.exists("/run/reboot-required") or os.path.exists("/var/run/reboot-required"):
+            if self.ui.confirm("UBUNTU UPDATES", ["Done. A restart is needed.", "", "Restart now?"],
+                               yes="A = restart now", no="B = later"):
+                self.restart()
+        else:
+            self.ui.message("UBUNTU UPDATES", ["Done. Everything is up to date."])
+
+    # --- other ----------------------------------------------------------
+    def selftest(self):
+        env = dict(os.environ, R36_FROM_MENU="1")
+        subprocess.run([sys.executable, "-m", "r36selftest.main"], env=env)
+        os.makedirs(os.path.dirname(SELFTEST_DONE), exist_ok=True)
+        open(SELFTEST_DONE, "w").close()
+        self.ui.flush()
+
+    def sysinfo(self):
+        cap, st = battery()
+        mem = hw.run(["free", "-m"]).splitlines()
+        memline = mem[1].split() if len(mem) > 1 else []
+        disk = hw.run(["df", "-h", "/"]).splitlines()[-1].split()
+        temp = hw.read("/sys/class/thermal/thermal_zone0/temp", "0")
+        ips = hw.run(["hostname", "-I"]).split()
+        lines = [f"Version:  {update.current_version()}",
+                 f"Kernel:   {os.uname().release}",
+                 f"Battery:  {cap}%  {st}",
+                 f"Memory:   {memline[2] if memline else '?'} MB used of {memline[1] if memline else '?'} MB",
+                 f"Storage:  {disk[2]} used, {disk[3]} free" if len(disk) > 3 else "Storage: ?",
+                 f"CPU temp: {int(temp) // 1000 if temp.isdigit() else '?'} C",
+                 f"Uptime:   {hw.run(['uptime', '-p'])[3:]}",
+                 "Address:  " + (", ".join(ips[:2]) or "-"), "",
+                 "SSH (key only): root@<address>",
+                 "USB-C to PC: root@10.36.0.1"]
+        self.ui.message("SYSTEM INFORMATION", lines)
+
+    def restart(self):
+        self.ui.draw("RESTARTING", ["", "Restarting..."])
+        os.sync()
+        hw.run(["systemctl", "reboot"])
+        time.sleep(30)
+
+    def power(self):
+        r = self.ui.menu("POWER", ["Restart", "Power off", "Back"])
+        if r == 0:
+            self.restart()
+        elif r == 1:
+            self.ui.draw("POWERING OFF", ["", "Wait until the screen goes dark."])
+            os.sync()
+            hw.run(["systemctl", "poweroff"])
+            time.sleep(30)
+
+
+def main():
+    m = Menu()
+    orig_key = m.ui.key
+
+    def key(timeout=None):
+        k = orig_key(timeout)
+        if k == ui.POWER:
+            m.power()
+            return -1          # not a real button: the current screen just redraws
+        return k
+    m.ui.key = key
+    m.run()
+
+
+if __name__ == "__main__":
+    main()
