@@ -1,0 +1,3 @@
+# Desktop start: tell SDL games how the R36 Ultra gamepad is laid out.
+m=$(PYTHONPATH=/opt/r36 /usr/bin/python3 -m r36padd.sdlmap 2>/dev/null)
+[ -n "$m" ] && export SDL_GAMECONTROLLERCONFIG="$m"

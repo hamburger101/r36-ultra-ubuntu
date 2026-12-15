@@ -4,6 +4,8 @@
   FN + VOL+ / VOL-     screen brightness up / down
   headphone jack       switches between speaker and headphones
 It only listens (no grab), so games and the menu still see every key.
+On the desktop the gamepad is held by r36-padd, which signals FN through
+the file /run/r36/fn-held.
 """
 import os
 import select
@@ -56,7 +58,8 @@ def main():
                         fn_held = ev.value != 0
                     elif ev.code in (ecodes.KEY_VOLUMEUP, ecodes.KEY_VOLUMEDOWN) and ev.value in (1, 2):
                         up = ev.code == ecodes.KEY_VOLUMEUP
-                        if fn_held:
+                        # on the desktop r36-padd holds the gamepad and reports FN here
+                        if fn_held or os.path.exists("/run/r36/fn-held"):
                             audio.change_brightness(0.1 if up else -0.1)
                         else:
                             audio.change_volume(5 if up else -5)

@@ -1,0 +1,2 @@
+#!/bin/sh
+PYTHONPATH=/opt/r36 exec /usr/bin/python3 -m r36padd.main "$@"

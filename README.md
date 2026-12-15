@@ -4,11 +4,11 @@ A custom Ubuntu 26.04 LTS (ARM64) system for the **R36 Ultra** handheld
 (Rockchip RK3326, Mali-G31, 1 GB RAM, 4" 720×720 screen), designed to be used
 entirely with the built-in buttons and sticks.
 
-> **Status: Stage 2: hardware test image, with a settings menu and signed updates.**
-> On the real device: Ubuntu starts, and the controller, sound chip, RK915 Wi-Fi and
-> battery drivers load. The screen was dark on the first boot; this is fixed, but the fix
-> is not yet confirmed on the device. Nothing (screen, buttons, sticks, sound, Wi-Fi) counts
-> as working until the on-device self-test reports it. See `docs/stage2-bringup.md`.
+> **Status: Stage 3 (desktop) built, not yet tried on the device.**
+> Confirmed on the real device (test image): screen, all 19 buttons, right stick, speaker,
+> headphone detection, Wi-Fi scan, battery, brightness. Still open: the left stick (it moves
+> menus, but the self-test measured almost nothing; being checked with Settings > Controller
+> test) and the vibration motor. See `docs/stage2-bringup.md` and `docs/controls.md`.
 
 ## On the handheld
 
@@ -20,6 +20,13 @@ information and Restart / Power off. Two shortcuts work everywhere: **VOL+/VOL-*
 the volume, and **FN + VOL+/VOL-** change the brightness.
 Updates are signed and come from this repository's releases. See `docs/updates.md`.
 
+### Desktop image (Stage 3)
+
+The desktop image starts straight into the **LXQt desktop**. The left stick moves the
+mouse pointer, **A** clicks, **X** right-clicks, **B** goes back, **SELECT** opens the
+main menu, **Y** shows the on-screen keyboard and **FN + X** opens R36 Settings. Games in
+RetroArch get the real gamepad automatically. Full list: `docs/controls.md`.
+
 ## Build steps (run inside WSL Ubuntu 26.04 as root)
 
 | Script | What it does |
@@ -28,9 +35,9 @@ Updates are signed and come from this repository's releases. See `docs/updates.m
 | `build/10-fetch-sources.sh`, `11-fetch-extra.sh` | downloads and pins all sources (checksums in `docs/PINNED-sources.txt`) |
 | `build/30-build-kernel.sh` | Linux 7.1.2 + ROCKNIX RK3326 patches + `kernel/dts/rk3326-r36ultra.dts`, joypad and RK915 drivers |
 | `build/35-usb-wifi-report.sh` | writes `docs/usb-wifi.md` (which USB Wi-Fi chipsets are supported) |
-| `build/40-build-rootfs.sh` | Ubuntu 26.04 arm64 root filesystem (bring-up) |
-| `build/50-assemble-image.sh` | builds and verifies `out/r36ultra-bringup-<date>.img` (a file; no disks touched) |
-| `build/60-qemu-smoke-test.sh` | boots a copy of the image in an emulator on the PC; also tests installing a signed update |
+| `build/40-build-rootfs.sh` | Ubuntu 26.04 arm64 root filesystem (bring-up; `DESKTOP=1` adds the LXQt desktop) |
+| `build/50-assemble-image.sh` | builds and verifies `out/r36ultra-bringup-<date>.img` or, with `DESKTOP=1`, `out/r36ultra-desktop-<date>.img` (a file; no disks touched) |
+| `build/60-qemu-smoke-test.sh` | boots a copy of the image in an emulator on the PC; also tests installing a signed update (`DESKTOP=1`: checks the desktop and saves screenshots to `out/`) |
 | `build/70-make-update.sh` | makes a signed update for Settings → Updates (see `docs/updates.md`) |
 | `tools/Write-R36Card.ps1` | the **only** tool that writes a card (you run it, as Administrator) |
 

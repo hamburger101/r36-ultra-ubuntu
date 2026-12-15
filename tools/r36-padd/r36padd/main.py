@@ -1,0 +1,220 @@
+"""r36-padd: runs inside the desktop session (started by LXQt autostart, as the
+logged-in user). Reads the built-in gamepad and drives a virtual mouse and
+keyboard (uinput) in desktop mode. In game mode the gamepad is released so
+games (SDL, RetroArch) and R36 Settings read it directly. Game mode switches
+on by itself while a known program runs, or by hand with FN + SELECT."""
+import glob
+import os
+import select
+import subprocess
+import time
+
+import evdev
+from evdev import UInput, ecodes
+
+from . import mapping as M
+
+# programs (process names) that read the gamepad themselves
+GAMES = {"retroarch", "r36-settings"}
+FN_FILE = "/run/r36/fn-held"           # tells r36-hotkeyd that FN is held
+TICK = 0.01
+PROGRAMS = {
+    "settings": ["r36-settings"],
+    "leave": ["lxqt-leave"],
+}
+
+
+def find_devices():
+    pad = power = None
+    for path in evdev.list_devices():
+        try:
+            d = evdev.InputDevice(path)
+        except OSError:
+            continue
+        keys = d.capabilities().get(ecodes.EV_KEY, [])
+        if pad is None and "Gamepad" in d.name and "R36" in d.name:
+            pad = d
+        elif power is None and ecodes.KEY_POWER in keys and ecodes.BTN_SOUTH not in keys:
+            power = d
+        else:
+            d.close()
+    return pad, power
+
+
+def game_running():
+    for comm in glob.glob("/proc/[0-9]*/comm"):
+        try:
+            with open(comm) as f:
+                if f.read().strip() in GAMES:
+                    return True
+        except OSError:
+            pass
+    return False
+
+
+def brightness(step):
+    for bl in glob.glob("/sys/class/backlight/*"):
+        try:
+            mx = int(open(f"{bl}/max_brightness").read())
+            cur = int(open(f"{bl}/brightness").read())
+            new = max(max(1, mx // 20), min(mx, cur + step * mx // 10))
+            with open(f"{bl}/brightness", "w") as f:
+                f.write(str(new))
+        except (OSError, ValueError):
+            pass
+
+
+def notify(text):
+    try:
+        subprocess.Popen(["notify-send", "-t", "2500", "R36 controls", text],
+                         stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+    except OSError:
+        pass
+
+
+def set_fn(held):
+    try:
+        if held:
+            open(FN_FILE, "w").close()
+        elif os.path.exists(FN_FILE):
+            os.remove(FN_FILE)
+    except OSError:
+        pass
+
+
+class Pad:
+    def __init__(self):
+        self.mouse = UInput({ecodes.EV_KEY: [M.BTN_LEFT, M.BTN_RIGHT, M.BTN_MIDDLE],
+                             ecodes.EV_REL: [ecodes.REL_X, ecodes.REL_Y, ecodes.REL_WHEEL,
+                                             ecodes.REL_HWHEEL]},
+                            name="R36 Ultra Desktop Mouse")
+        self.kbd = UInput({ecodes.EV_KEY: [k for k in M.VIRTUAL_KEYS
+                                           if k not in (M.BTN_LEFT, M.BTN_RIGHT, M.BTN_MIDDLE)]},
+                          name="R36 Ultra Desktop Keys")
+        self.map = M.Mapper()
+        self.auto_game = False
+        self.dev = self.power = None
+        self.onboard = None
+        self.ax = {c: 0 for c in (M.ABS_X, M.ABS_Y, M.ABS_RX, M.ABS_RY)}
+        self.amax = 1800
+        self.acc = {k: M.Accumulator() for k in ("x", "y", "w", "h")}
+
+    def attach(self):
+        self.dev, self.power = find_devices()
+        if self.dev:
+            try:
+                self.amax = max(1, self.dev.absinfo(M.ABS_X).max)
+            except OSError:
+                pass
+            self.apply_grab()
+
+    def apply_grab(self):
+        if not self.dev:
+            return
+        try:
+            if self.map.mode == M.DESKTOP:
+                self.dev.grab()
+            else:
+                self.dev.ungrab()
+        except OSError:
+            pass
+
+    def run_program(self, name):
+        if name == "keyboard":                       # Y: on-screen keyboard on / off
+            if self.onboard and self.onboard.poll() is None:
+                self.onboard.terminate()
+                self.onboard = None
+                return
+            cmd = ["onboard", "-s", "720x250", "-x", "0", "-y", "430"]
+        else:
+            cmd = PROGRAMS[name]
+        try:
+            p = subprocess.Popen(cmd, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+            if name == "keyboard":
+                self.onboard = p
+        except OSError:
+            pass
+
+    def emit(self, actions, quiet=False):
+        for a in actions:
+            if a[0] == "key":
+                ui = self.mouse if a[1] in (M.BTN_LEFT, M.BTN_RIGHT, M.BTN_MIDDLE) else self.kbd
+                ui.write(ecodes.EV_KEY, a[1], a[2])
+                ui.syn()
+            elif a[0] == "brightness":
+                brightness(a[1])
+            elif a[0] == "fn":
+                set_fn(a[1])
+            elif a[0] == "run":
+                self.run_program(a[1])
+            elif a[0] == "mode":
+                self.apply_grab()
+                if not quiet:
+                    notify("Game mode: games get the real gamepad. FN + SELECT goes back."
+                           if a[1] == M.GAME else "Desktop mode: sticks and buttons drive the desktop.")
+
+    def move(self):
+        if self.map.mode != M.DESKTOP:
+            return
+        dx = self.acc["x"].step(M.stick_speed(self.ax[M.ABS_X], self.amax))
+        dy = self.acc["y"].step(M.stick_speed(self.ax[M.ABS_Y], self.amax))
+        wv = self.acc["w"].step(-M.stick_speed(self.ax[M.ABS_RY], self.amax, top=0.25))
+        wh = self.acc["h"].step(M.stick_speed(self.ax[M.ABS_RX], self.amax, top=0.25))
+        wrote = False
+        for code, v in ((ecodes.REL_X, dx), (ecodes.REL_Y, dy), (ecodes.REL_WHEEL, wv),
+                        (ecodes.REL_HWHEEL, wh)):
+            if v:
+                self.mouse.write(ecodes.EV_REL, code, v)
+                wrote = True
+        if wrote:
+            self.mouse.syn()
+
+    def check_games(self):
+        running = game_running()
+        if running and self.map.mode == M.DESKTOP:
+            self.auto_game = True
+            self.emit(self.map.set_mode(M.GAME), quiet=True)
+        elif not running and self.auto_game:
+            self.auto_game = False
+            self.emit(self.map.set_mode(M.DESKTOP), quiet=True)
+
+    def run(self):
+        last_check = 0.0
+        while True:
+            if not self.dev:
+                self.attach()
+                if not self.dev:
+                    time.sleep(2)
+                    continue
+            now = time.monotonic()
+            if now - last_check > 0.7:
+                last_check = now
+                self.check_games()
+            fds = [self.dev.fd] + ([self.power.fd] if self.power else [])
+            r, _, _ = select.select(fds, [], [], TICK)
+            for fd in r:
+                dev = self.dev if fd == self.dev.fd else self.power
+                try:
+                    for ev in dev.read():
+                        if ev.type == ecodes.EV_KEY:
+                            if dev is self.power and ev.code != ecodes.KEY_POWER:
+                                continue
+                            self.emit(self.map.key(ev.code, ev.value))
+                        elif ev.type == ecodes.EV_ABS and dev is self.dev and ev.code in self.ax:
+                            self.ax[ev.code] = ev.value
+                except OSError:          # device went away (driver re-attached)
+                    self.emit(self.map.release_all())
+                    set_fn(False)
+                    self.dev = self.power = None
+                    break
+            if self.dev:
+                self.move()
+
+
+def main():
+    set_fn(False)
+    Pad().run()
+
+
+if __name__ == "__main__":
+    main()

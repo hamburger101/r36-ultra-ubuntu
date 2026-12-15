@@ -11,6 +11,12 @@ Q="$WORK/qemu"
 KEY="$WORK/keys/r36_bringup_ed25519"
 NAME=$(cat "$WORK/image/latest")
 PORT=2236
+DESKTOP="${DESKTOP:-0}"
+GPU=()
+# desktop image: give the emulated computer a 720 x 720 virtual screen
+# (virtio-gpu needs "modern" virtio; QEMU's virt board defaults to legacy)
+[[ $DESKTOP == 1 ]] && GPU=(-global virtio-mmio.force-legacy=false -device virtio-gpu-device,xres=720,yres=720
+                           -monitor "unix:$Q/mon.sock,server,nowait")
 rm -rf "$Q" && mkdir -p "$Q"
 cp --sparse=always "$WORK/image/out/$NAME" "$Q/disk.img"
 truncate -s 4G "$Q/disk.img"            # pretend the card is bigger, so root-grow has work to do
@@ -20,7 +26,7 @@ qemu-system-aarch64 -M virt -cpu cortex-a53 -smp 4 -m 1024 -nographic -no-reboot
   -kernel "$WORK/kernel/out/Image" \
   -append "root=PARTUUID=36ab1e01-02 rootwait rw console=ttyAMA0 loglevel=4" \
   -drive file="$Q/disk.img",if=none,format=raw,id=d0 -device virtio-blk-device,drive=d0 \
-  -netdev user,id=n0,hostfwd=tcp:127.0.0.1:$PORT-:22 -device virtio-net-device,netdev=n0 \
+  -netdev user,id=n0,hostfwd=tcp:127.0.0.1:$PORT-:22 -device virtio-net-device,netdev=n0 "${GPU[@]}" \
   > "$Q/serial.log" 2>&1 &
 QPID=$!
 trap 'kill $QPID 2>/dev/null || true' EXIT
@@ -45,7 +51,47 @@ check "no failed services"     'out=$(systemctl --failed --no-legend --plain); e
 check "root grown to fill disk" "test -f /var/lib/r36/grown && df -h / | tail -1"
 check "BOOT mounted"           "findmnt -no SOURCE,FSTYPE /boot/firmware && ls /boot/firmware"
 check "zram swap active"       "swapon --show | grep -q zram && swapon --show --noheadings"
-check "settings menu running"  "systemctl is-active r36-menu"
+if [[ $DESKTOP == 1 ]]; then
+  sleep 60   # the desktop takes a while to start in the emulator
+  check "desktop: LightDM running"      "systemctl is-active lightdm"
+  check "desktop: X server running"     "pgrep -a Xorg"
+  check "desktop: user r36 logged in"   "loginctl list-sessions --no-legend | grep r36"
+  check "desktop: LXQt session + panel" "pgrep -u r36 -a lxqt-session && pgrep -u r36 lxqt-panel"
+  check "desktop: Openbox window manager" "pgrep -u r36 -a openbox"
+  check "desktop: r36-padd controls started" "pgrep -u r36 -af r36padd.main"
+  check "desktop: PipeWire sound server (starts on first use)" "runuser -u r36 -- env XDG_RUNTIME_DIR=/run/user/1000 pw-cli info 0 | head -3 && sleep 3 && pgrep -u r36 -x wireplumber"
+  check "desktop: user message bus + PolicyKit" "test -S /run/user/1000/bus && echo user-bus && systemctl is-active polkit"
+  check "desktop: file manager may mount USB sticks (PolicyKit says yes)" "pkcheck --action-id org.freedesktop.udisks2.filesystem-mount --process \$(pgrep -u r36 -x lxqt-panel) && echo allowed"
+  check "desktop: no on-screen keyboard / runner at start (memory)" "! pgrep -u r36 -x onboard && ! pgrep -u r36 -x lxqt-runner"
+  check "desktop: console menu NOT running" "! systemctl is-active r36-menu"
+  check "desktop: earlyoom running"     "systemctl is-active earlyoom"
+  check "desktop: sudo works for r36 without password" "runuser -u r36 -- sudo -n true && echo yes"
+  check "desktop: r36 may create virtual input devices" "ls -l /dev/uinput | grep ' input '"
+  check "desktop: SDL mapping script" "PYTHONPATH=/opt/r36 python3 -m r36padd.sdlmap; true"
+  check "desktop: suspend disabled" "busctl get-property org.freedesktop.login1 /org/freedesktop/login1 org.freedesktop.login1.Manager CanSuspend 2>/dev/null || loginctl show-session 2>/dev/null | head -1; grep -h AllowSuspend=no /etc/systemd/sleep.conf.d/r36.conf"
+  if ! "${SSH[@]}" "pgrep Xorg" >/dev/null 2>&1; then
+    echo "== desktop diagnostics (X is not running)"
+    "${SSH[@]}" "lsmod | grep -i -E 'virtio|drm' ; dmesg | grep -i -E 'virtio|drm|gpu' | tail -15; loginctl seat-status seat0 | head -5; ls -l /dev/dri /dev/dri/by-path 2>&1; journalctl -b -u lightdm --no-pager | tail -20; tail -n 25 /var/log/lightdm/lightdm.log; tail -n 40 /var/log/lightdm/x-0.log /var/log/Xorg.0.log 2>/dev/null | grep -E 'EE|WW|Fatal|modeset|glamor|screen' | head -40" 2>&1 | sed 's/^/   | /'
+  fi
+  echo "== desktop screenshots (QEMU's virtual 720 x 720 screen) -> out/"
+  shot() {
+    python3 - "$Q/mon.sock" "$Q/$1.ppm" <<'PY'
+import socket, sys, time
+s = socket.socket(socket.AF_UNIX); s.connect(sys.argv[1]); time.sleep(0.3); s.recv(65536)
+s.sendall(f"screendump {sys.argv[2]}\n".encode()); time.sleep(2); s.close()
+PY
+    convert "$Q/$1.ppm" "$PROJ/out/$1.png" && echo "   saved out/$1.png"
+  }
+  U="runuser -u r36 -- env DISPLAY=:0 XAUTHORITY=/home/r36/.Xauthority DBUS_SESSION_BUS_ADDRESS=unix:path=/run/user/1000/bus"
+  shot desktop-emulator-1-start
+  "${SSH[@]}" "cd /tmp; setsid $U r36-settings >/dev/null 2>&1 < /dev/null &"
+  sleep 15; shot desktop-emulator-2-settings
+  "${SSH[@]}" "pkill -f 'r36menu[.]main --desktop'; sleep 2; cd /tmp; setsid $U pcmanfm-qt --new-window /home/r36 >/dev/null 2>&1 < /dev/null &"
+  sleep 30; shot desktop-emulator-3-files
+  "${SSH[@]}" "ps -eo rss,comm --sort=-rss | head -14" | sed 's/^/   | /'
+else
+  check "settings menu running"  "systemctl is-active r36-menu"
+fi
 check "hotkey service running"  "systemctl is-active r36-hotkeyd"
 check "NetworkManager running"  "systemctl is-active NetworkManager && nmcli -t general status"
 check "Bluetooth stack installed (adapter: USB dongle only)" "command -v bluetoothctl && systemctl is-enabled bluetooth"
@@ -74,7 +120,7 @@ cp -r "$UPD" "$BAD"; sed -i 's/emulator test update/TAMPERED/' "$BAD/r36-update.
 sleep 1
 check "tampered update is rejected" "R36_UPDATE_BASE_URL=http://10.0.2.2:8099/upd-bad r36-update check 2>&1 | tee /dev/stderr | grep -q 'SIGNATURE CHECK FAILED'"
 check "signed update is found"     "R36_UPDATE_BASE_URL=http://10.0.2.2:8099/upd r36-update check; test \$? -eq 10"
-check "signed update installs"     "R36_UPDATE_BASE_URL=http://10.0.2.2:8099/upd r36-update install && grep -x VERSION=$TESTVER /etc/r36-release && grep -x installed-by-$TESTVER /etc/r36/test-marker && systemctl is-active r36-hotkeyd"
+check "signed update installs"     "R36_UPDATE_BASE_URL=http://10.0.2.2:8099/upd r36-update install && grep -x VERSION=$TESTVER /etc/r36-release && grep -x installed-by-$TESTVER /etc/r36/test-marker && systemctl is-active r36-hotkeyd && test -f /opt/r36/r36padd/main.py && if id r36 >/dev/null 2>&1; then ! systemctl is-enabled r36-menu && test -f /usr/local/bin/r36-padd; else systemctl is-enabled r36-menu; fi"
 check "same update not offered twice" "R36_UPDATE_BASE_URL=http://10.0.2.2:8099/upd r36-update check | grep 'up to date'"
 kill $HPID 2>/dev/null || true
 if [[ ${CHECK_GITHUB:-0} == 1 ]]; then

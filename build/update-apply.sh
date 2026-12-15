@@ -5,12 +5,20 @@
 #   files/         copied over / (system files, services, /opt/r36 programs)
 #   packages.txt   Ubuntu packages that must be installed (from Ubuntu's servers)
 #   services.txt   systemd units to enable
+#   console-services.txt  units enabled only on the console (test) image
+#   desktop/files/, desktop/packages.txt  only on the desktop image
 #   remove.txt     files to delete (absolute paths, one per line)
 #   debs/*.deb     new R36 kernel package (old Image/DTB kept as *.prev)
 #   modules/       extra kernel modules + firmware (joypad, RK915)
 set -euo pipefail
 S="${R36_STAGE:?}"
 say() { echo "== $*"; }
+DESKTOP=0
+[[ -f /etc/lightdm/lightdm.conf.d/50-r36.conf ]] && id r36 >/dev/null 2>&1 && DESKTOP=1
+say "system kind: $([[ $DESKTOP == 1 ]] && echo desktop || echo console)"
+if [[ $DESKTOP == 1 && -s $S/desktop/packages.txt ]]; then
+  cat "$S/desktop/packages.txt" >> "$S/packages.txt"
+fi
 
 if [[ -s $S/packages.txt ]]; then
   missing=""
@@ -51,6 +59,10 @@ if [[ -d $S/files ]]; then
     rm -rf /opt/r36.old "$S/files/opt/r36"
   fi
   cp -a "$S/files/." /
+  if [[ $DESKTOP == 1 && -d $S/desktop/files ]]; then
+    cp -a "$S/desktop/files/." /
+    chmod 440 /etc/sudoers.d/r36
+  fi
 fi
 
 if [[ -s $S/remove.txt ]]; then
@@ -63,6 +75,9 @@ say "services"
 systemctl daemon-reload
 if [[ -s $S/services.txt ]]; then
   systemctl enable $(grep -vE '^\s*(#|$)' "$S/services.txt") 2>&1 | grep -v '^Created symlink' || true
+fi
+if [[ $DESKTOP == 0 && -s $S/console-services.txt ]]; then
+  systemctl enable $(grep -vE '^\s*(#|$)' "$S/console-services.txt") 2>&1 | grep -v '^Created symlink' || true
 fi
 systemctl try-restart r36-hotkeyd.service || true
 sync

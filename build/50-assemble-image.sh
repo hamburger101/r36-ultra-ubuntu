@@ -12,12 +12,12 @@
 set -euo pipefail
 PROJ="${PROJ:-/mnt/c/Users/ADMIN/Documents/R36-Ubuntu}"
 WORK="${WORK:-$HOME/r36-build}"
-RF="$WORK/rootfs-bringup"
+if [[ ${DESKTOP:-0} == 1 ]]; then RF="$WORK/rootfs-desktop"; KIND=desktop; else RF="$WORK/rootfs-bringup"; KIND=bringup; fi
 UB="$WORK/sources/arkos4clone/uboot"
 IMG="$WORK/image"
-NAME="r36ultra-bringup-$(date +%Y%m%d)"
+NAME="r36ultra-$KIND-$(date +%Y%m%d)"
 source "$PROJ/build/lib-space.sh"
-check_space 5
+check_space $([[ $KIND == desktop ]] && echo 9 || echo 5)
 
 # bootloader files must be exactly the pinned, checksummed ones
 declare -A SUM=(
@@ -96,7 +96,7 @@ image ${NAME}.img {
   }
 }
 EOF
-cp "$IMG/genimage.cfg" "$PROJ/build/genimage-bringup.generated.cfg"
+cp "$IMG/genimage.cfg" "$PROJ/build/genimage-$KIND.generated.cfg"
 
 echo "== genimage"
 genimage --config "$IMG/genimage.cfg" --rootpath "$RF" --tmppath "$IMG/tmp" \

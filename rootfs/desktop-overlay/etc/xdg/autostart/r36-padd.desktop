@@ -1,0 +1,8 @@
+[Desktop Entry]
+Type=Application
+Name=R36 controls
+Comment=Built-in sticks and buttons as mouse and keyboard
+Exec=r36-padd
+OnlyShowIn=LXQt;
+X-LXQt-Need-Tray=false
+NoDisplay=true

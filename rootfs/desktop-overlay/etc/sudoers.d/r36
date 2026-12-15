@@ -1,0 +1,3 @@
+# The handheld has one user and no keyboard to type a password with:
+# the desktop user may run admin tasks (R36 Settings, updates) without one.
+r36 ALL=(ALL) NOPASSWD: ALL

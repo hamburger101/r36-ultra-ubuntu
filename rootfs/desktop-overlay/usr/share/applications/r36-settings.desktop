@@ -1,0 +1,7 @@
+[Desktop Entry]
+Type=Application
+Name=R36 Settings
+Comment=Wi-Fi, Bluetooth, sound, brightness, updates
+Exec=r36-settings
+Icon=preferences-system
+Categories=Settings;System;

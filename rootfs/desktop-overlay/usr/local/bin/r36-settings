@@ -1,0 +1,8 @@
+#!/bin/sh
+# R36 Settings in a full-screen window: the same controller menu as the console
+# image (45 x 22 characters on the 720 x 720 screen; no window border, so
+# a full 45-character line does not wrap). The
+# gamepad goes to it while it is open; B on its main page closes it.
+pgrep -f "r36menu.main --desktop" >/dev/null && exit 0
+exec xterm -fullscreen -b 0 -fa "DejaVu Sans Mono:pixelsize=25" -bg black -fg white -title "R36 Settings" \
+     -e sudo PYTHONPATH=/opt/r36 /usr/bin/python3 -m r36menu.main --desktop

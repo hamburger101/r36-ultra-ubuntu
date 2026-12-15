@@ -24,10 +24,17 @@ echo "== update $VERSION (kernel: $KERNEL)"
 rsync -rlt --chmod=D755,F644 "$PROJ/rootfs/bringup-overlay/" "$ST/files/"
 chmod 755 "$ST"/files/usr/local/sbin/* "$ST"/files/usr/local/bin/* "$ST/files/etc/kernel/postinst.d/zz-r36-bootfiles"
 rsync -r --exclude __pycache__ --chmod=D755,F644 "$PROJ/tools/r36-selftest/r36selftest" \
-  "$PROJ/tools/r36-menu/r36menu" "$ST/files/opt/r36/"
+  "$PROJ/tools/r36-menu/r36menu" "$PROJ/tools/r36-padd/r36padd" "$ST/files/opt/r36/"
 grep -vE '^\s*(#|$)' "$PROJ/rootfs/packages-bringup.list" > "$ST/packages.txt"
+# desktop systems (Stage 3 image) also get the desktop files and packages;
+# apply.sh decides on the handheld which kind of system it is updating
+mkdir -p "$ST/desktop/files"
+rsync -rlt --chmod=D755,F644 "$PROJ/rootfs/desktop-overlay/" "$ST/desktop/files/"
+chmod 755 "$ST/desktop/files/usr/local/bin/"*
+chmod 440 "$ST/desktop/files/etc/sudoers.d/r36"
+grep -vE '^\s*(#|$)' "$PROJ/rootfs/packages-desktop.list" > "$ST/desktop/packages.txt"
+echo r36-menu.service > "$ST/console-services.txt"
 cat > "$ST/services.txt" <<'EOF'
-r36-menu.service
 r36-hotkeyd.service
 r36-update-check.timer
 r36-growroot.service

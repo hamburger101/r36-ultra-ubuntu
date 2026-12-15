@@ -1,0 +1,74 @@
+# Ubuntu 26.04 packages for the Stage 3 desktop, installed ON TOP of
+# packages-bringup.list (everything there stays: settings menu, updates,
+# NetworkManager, BlueZ, ALSA, self-test).
+# Display: X.Org with the modesetting driver + glamor on Mesa Panfrost
+xserver-xorg-core
+xserver-xorg-input-libinput
+xinit
+x11-xserver-utils
+xauth
+libgl1-mesa-dri
+libegl-mesa0
+libgles2
+mesa-utils
+# Login: straight into the desktop, no password screen
+lightdm
+lightdm-gtk-greeter
+# LXQt desktop with Openbox
+openbox
+lxqt-session
+lxqt-panel
+lxqt-runner
+lxqt-config
+lxqt-globalkeys
+lxqt-notificationd
+lxqt-policykit
+lxqt-powermanagement
+lxqt-qtplugin
+lxqt-themes
+pcmanfm-qt
+qterminal
+featherpad
+lximage-qt
+xterm
+xdg-utils
+dbus-x11
+# per-user message bus (PipeWire and the desktop programs need it) and
+# PolicyKit (lets the logged-in user mount USB sticks, join Wi-Fi)
+dbus-user-session
+polkitd
+# SVG icon support for Qt (most icons in the icon theme are SVG)
+qt6-svg-plugins
+libnotify-bin
+fonts-dejavu-core
+breeze-icon-theme
+# Sound
+pipewire
+pipewire-pulse
+pipewire-alsa
+wireplumber
+pavucontrol-qt
+# Wi-Fi tray icon, Bluetooth stays in R36 Settings
+nm-tray
+# USB sticks: automount in the file manager, exFAT / NTFS
+udisks2
+gvfs
+gvfs-daemons
+exfatprogs
+ntfs-3g
+# On-screen keyboard (Y button)
+onboard
+# Games
+retroarch
+# Low-memory guard
+earlyoom
+sudo
+# Game cores for RetroArch available for arm64 in Ubuntu 26.04 (main+universe):
+# NES, SNES, Game Boy / Color / Advance, PC Engine. (No Mega Drive core is
+# packaged for arm64.)
+libretro-core-info
+libretro-nestopia
+libretro-bsnes-mercury-performance
+libretro-gambatte
+libretro-mgba
+libretro-beetle-pce-fast

@@ -6,12 +6,14 @@ set -euo pipefail
 PROJ="${PROJ:-/mnt/c/Users/ADMIN/Documents/R36-Ubuntu}"
 WORK="${WORK:-$HOME/r36-build}"
 KOUT="$WORK/kernel/out"
-RF="$WORK/rootfs-bringup"
+# DESKTOP=1 builds the Stage 3 image: the same system plus the LXQt desktop
+DESKTOP="${DESKTOP:-0}"
+if [[ $DESKTOP == 1 ]]; then RF="$WORK/rootfs-desktop"; else RF="$WORK/rootfs-bringup"; fi
 KEYS="$WORK/keys"
 MIRROR=http://ports.ubuntu.com/ubuntu-ports
 SUITE=resolute
 source "$PROJ/build/lib-space.sh"
-check_space 6
+check_space $([[ $DESKTOP == 1 ]] && echo 10 || echo 6)
 
 KREL=$(cat "$KOUT/kernelrelease")
 echo "== kernel $KREL"
@@ -23,9 +25,11 @@ mkdir -p "$KEYS"; chmod 700 "$KEYS"
 [[ -f $KEYS/r36_bringup_ed25519 ]] || ssh-keygen -q -t ed25519 -N '' -C r36-bringup -f "$KEYS/r36_bringup_ed25519"
 [[ -f $KEYS/rk915-mac ]] || printf '02:36:%02x:%02x:%02x:%02x\n' $((RANDOM%256)) $((RANDOM%256)) $((RANDOM%256)) $((RANDOM%256)) > "$KEYS/rk915-mac"
 
-PKGS=$(grep -vE '^\s*(#|$)' "$PROJ/rootfs/packages-bringup.list" | paste -sd, -)
+LISTS=("$PROJ/rootfs/packages-bringup.list")
+[[ $DESKTOP == 1 ]] && LISTS+=("$PROJ/rootfs/packages-desktop.list")
+PKGS=$(cat "${LISTS[@]}" | grep -vE '^\s*(#|$)' | sort -u | paste -sd, -)
 rm -rf "$RF"
-echo "== mmdebstrap $SUITE arm64 (downloads ~150-250 MB of official Ubuntu packages)"
+echo "== mmdebstrap $SUITE arm64 (downloads $([[ $DESKTOP == 1 ]] && echo '~700-900' || echo '~150-250') MB of official Ubuntu packages)"
 mmdebstrap --mode=root --architectures=arm64 --variant=minbase \
   --components=main,universe \
   --aptopt='APT::Install-Recommends "false"' \
@@ -65,8 +69,9 @@ done
 
 echo "== settings menu, updater, hotkeys and self-test programs (/opt/r36)"
 mkdir -p "$RF/opt/r36"
-rsync -r --exclude __pycache__ --chmod=D755,F644 "$PROJ/tools/r36-selftest/r36selftest" "$PROJ/tools/r36-menu/r36menu" "$RF/opt/r36/"
-chroot "$RF" env PYTHONPATH=/opt/r36 python3 -c "import r36menu.main, r36menu.hotkeyd, r36menu.update, r36selftest.main" \
+rsync -r --exclude __pycache__ --chmod=D755,F644 "$PROJ/tools/r36-selftest/r36selftest" "$PROJ/tools/r36-menu/r36menu" \
+  "$PROJ/tools/r36-padd/r36padd" "$RF/opt/r36/"
+chroot "$RF" env PYTHONPATH=/opt/r36 python3 -c "import r36menu.main, r36menu.hotkeyd, r36menu.update, r36selftest.main, r36padd.main, r36padd.sdlmap" \
   || { echo "ERROR: menu programs do not import"; exit 1; }
 
 if [[ ${SKIP_FIRST_SELFTEST:-0} == 1 ]]; then
@@ -79,6 +84,38 @@ install -d -m 700 "$RF/root/.ssh"
 install -m 600 "$KEYS/r36_bringup_ed25519.pub" "$RF/root/.ssh/authorized_keys"
 rm -f "$RF"/etc/ssh/ssh_host_*          # regenerated on the device at first boot
 
+if [[ $DESKTOP == 1 ]]; then
+  echo "== desktop: LXQt + Openbox, user 'r36' logged in automatically"
+  rsync -rlt --chown=root:root --chmod=D755,F644 "$PROJ/rootfs/desktop-overlay/" "$RF/"
+  chmod 755 "$RF/usr/local/bin/r36-padd" "$RF/usr/local/bin/r36-settings"
+  chmod 440 "$RF/etc/sudoers.d/r36"
+  chroot "$RF" visudo -cqf /etc/sudoers.d/r36 || { echo "ERROR: sudoers file invalid"; exit 1; }
+  groups=""
+  for g in sudo audio video input render plugdev netdev bluetooth; do
+    chroot "$RF" getent group "$g" >/dev/null && groups="$groups,$g"
+  done
+  chroot "$RF" useradd -m -s /bin/bash -c "R36 Ultra" -G "${groups#,}" r36
+  chroot "$RF" passwd -l r36 >/dev/null          # no password login; sudo needs none
+  echo "   user r36, groups: $(chroot "$RF" id -nG r36)"
+  rsync -rlt --chmod=D755,F644 "$PROJ/rootfs/desktop-home/" "$RF/home/r36/"
+  # Openbox: normal windows open maximised (720 x 720 screen), larger title font
+  sed -i 's#</applications>#  <application type="normal"><maximized>yes</maximized></application>\n</applications>#; s#<size>[89]</size>#<size>11</size>#g' \
+    "$RF/etc/xdg/openbox/rc.xml"
+  grep -q '<maximized>yes</maximized></application>' "$RF/etc/xdg/openbox/rc.xml" || { echo "ERROR: openbox rule not added"; exit 1; }
+  install -d "$RF/home/r36/.config/openbox"
+  cp "$RF/etc/xdg/openbox/rc.xml" "$RF/home/r36/.config/openbox/rc.xml"
+  cp "$RF/etc/xdg/openbox/rc.xml" "$RF/home/r36/.config/openbox/lxqt-rc.xml"
+  ls "$RF/usr/share/icons/breeze/places/32/start-here-kde.svg" >/dev/null || { echo "ERROR: menu icon missing"; exit 1; }
+  # sound server for every desktop user (PipeWire with PulseAudio compatibility)
+  systemctl --root="$RF" --global enable pipewire.socket pipewire-pulse.socket wireplumber.service >/dev/null 2>&1
+  for u in pipewire.socket pipewire-pulse.socket wireplumber.service; do
+    systemctl --root="$RF" --global is-enabled "$u" >/dev/null 2>&1 || { echo "ERROR: user unit $u not enabled"; exit 1; }
+  done
+  chroot "$RF" chown -R r36:r36 /home/r36
+  # hardware was tested on the bring-up image; the self-test needs the console
+  mkdir -p "$RF/var/lib/r36" && : > "$RF/var/lib/r36/selftest-done"
+fi
+
 echo "== services"
 systemctl --root="$RF" enable r36-menu.service r36-hotkeyd.service r36-update-check.timer r36-growroot.service \
   r36-bootlog.timer r36-usb-gadget.service systemd-networkd.service systemd-resolved.service ssh.service \
@@ -88,7 +125,17 @@ systemctl --root="$RF" disable NetworkManager-wait-online.service systemd-networ
 systemctl --root="$RF" disable apt-daily.timer apt-daily-upgrade.timer e2scrub_all.timer \
   fstrim.timer motd-news.timer dpkg-db-backup.timer >/dev/null 2>&1 || true
 systemctl --root="$RF" mask getty@tty1.service >/dev/null 2>&1 || true
-for u in r36-menu.service r36-hotkeyd.service r36-update-check.timer r36-growroot.service r36-bootlog.timer \
+if [[ $DESKTOP == 1 ]]; then
+  # the desktop replaces the console menu (R36 Settings opens it in a window)
+  systemctl --root="$RF" disable r36-menu.service >/dev/null 2>&1
+  systemctl --root="$RF" enable lightdm.service earlyoom.service >/dev/null 2>&1 || true
+  systemctl --root="$RF" set-default graphical.target >/dev/null
+  MENU_UNITS="lightdm.service earlyoom.service"
+  systemctl --root="$RF" is-enabled r36-menu.service >/dev/null 2>&1 && { echo "ERROR: console menu still enabled"; exit 1; }
+else
+  MENU_UNITS="r36-menu.service"
+fi
+for u in $MENU_UNITS r36-hotkeyd.service r36-update-check.timer r36-growroot.service r36-bootlog.timer \
          r36-usb-gadget.service ssh.service NetworkManager.service systemd-timesyncd.service; do
   if systemctl --root="$RF" is-enabled "$u" >/dev/null 2>&1; then echo "   enabled: $u"; else echo "ERROR: $u not enabled"; exit 1; fi
 done

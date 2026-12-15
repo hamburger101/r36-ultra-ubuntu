@@ -25,7 +25,9 @@ ESC = "\033["
 class Screen:
     """Large-font text console on tty1 (kernel font TER16x32 -> 45x22 chars)."""
 
-    def __init__(self, tty="/dev/tty1"):
+    def __init__(self, tty=None):
+        # R36_TTY=/dev/tty: draw in the current terminal (desktop window) instead
+        tty = tty or os.environ.get("R36_TTY", "/dev/tty1")
         self.f = open(tty, "w", buffering=1) if os.path.exists(tty) else None
 
     def write(self, s):

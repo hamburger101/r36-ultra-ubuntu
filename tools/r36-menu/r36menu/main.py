@@ -67,7 +67,7 @@ class Menu:
 
     # --- main menu ------------------------------------------------------
     def run(self):
-        if not os.path.exists(SELFTEST_DONE):
+        if not DESKTOP and not os.path.exists(SELFTEST_DONE):
             self.selftest()
         idx = 0
         while True:
@@ -78,18 +78,24 @@ class Menu:
             items = ["Wi-Fi", "Bluetooth", "Sound", "Display",
                      "Updates" + ("   ** NEW VERSION **" if new else ""),
                      "Controller test", "Hardware self-test", "System information", "Restart / Power off"]
+            actions = [self.wifi, self.bluetooth, self.sound, self.display, self.updates,
+                       self.controller_test, self.selftest, self.sysinfo, self.power]
+            if DESKTOP:              # the self-test needs the whole screen: console image only
+                del items[6], actions[6]
             header = [f"R36 Ultra Ubuntu {update.current_version()}",
                       f"Wi-Fi: {conn or state}" + (f"  {ip}" if ip else "")]
-            r = self.ui.menu("SETTINGS", items, "A = choose   POWER = power menu",
+            r = self.ui.menu("SETTINGS", items,
+                             "A = choose   B = close" if DESKTOP else "A = choose   POWER = power menu",
                              index=idx, header=header, timeout=30)
             if r == "timeout":
                 continue
             if r is None:
+                if DESKTOP:
+                    return
                 continue
             idx = r
             try:
-                [self.wifi, self.bluetooth, self.sound, self.display, self.updates,
-                 self.controller_test, self.selftest, self.sysinfo, self.power][r]()
+                actions[r]()
             except Exception as e:  # noqa: BLE001 - never leave the screen dead
                 self.ui.message("SOMETHING WENT WRONG", wrap(repr(e)))
 
@@ -461,7 +467,24 @@ class Menu:
             time.sleep(30)
 
 
+DESKTOP = False
+
+
+def set_process_name(name):
+    """Shown in /proc/<pid>/comm; r36-padd releases the gamepad while it runs."""
+    try:
+        import ctypes
+        ctypes.CDLL(None).prctl(15, name.encode()[:15], 0, 0, 0)   # PR_SET_NAME
+    except (OSError, AttributeError):
+        pass
+
+
 def main():
+    global DESKTOP
+    if "--desktop" in sys.argv:
+        DESKTOP = True
+        os.environ["R36_TTY"] = "/dev/tty"
+        set_process_name("r36-settings")
     m = Menu()
     orig_key = m.ui.key
 
