@@ -33,6 +33,9 @@ rsync -rlt --chmod=D755,F644 "$PROJ/rootfs/desktop-overlay/" "$ST/desktop/files/
 chmod 755 "$ST/desktop/files/usr/local/bin/"*
 chmod 755 "$ST/desktop/files/usr/local/sbin/"*
 chmod 440 "$ST/desktop/files/etc/sudoers.d/r36"
+# RetroArch's gamepad layout lives in the user's home, which updates otherwise leave alone
+mkdir -p "$ST/desktop/retroarch-autoconfig"
+cp "$PROJ/rootfs/desktop-home/.config/retroarch/autoconfig/udev/"*.cfg "$ST/desktop/retroarch-autoconfig/"
 grep -vE '^\s*(#|$)' "$PROJ/rootfs/packages-desktop.list" > "$ST/desktop/packages.txt"
 echo r36-menu.service > "$ST/console-services.txt"
 cat > "$ST/services.txt" <<'EOF'

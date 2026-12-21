@@ -44,6 +44,20 @@ HOLD = {
 KEYBOARD_STEP = {BTN_DPAD_UP: (0, -50), BTN_DPAD_DOWN: (0, 50),
                  BTN_DPAD_LEFT: (-48, 0), BTN_DPAD_RIGHT: (48, 0)}
 KEYBOARD_FIRST_KEY = (95, 499)   # screen position of "Q" on the keyboard at the bottom
+SCREEN = 720
+BAR_TOP, BAR_Y = 674, 697        # the 46 px taskbar at the bottom of the screen and its middle
+
+
+def bar_stop(x, step):
+    """Next taskbar stop from pointer x in direction step (-1 / +1). Stops sit
+    every 40 px from 20 to 700: the menu and quick-launch icons, the window
+    buttons and the tray icons on the right."""
+    k = round((x - 20) / 40) + step
+    return 20 + 40 * max(0, min(17, k))
+
+
+def clamp(v):
+    return max(0, min(SCREEN - 1, v))
 # plain button -> key combination tapped once on press
 TAP = {
     BTN_SELECT: (KEY_LEFTALT, KEY_F1),                 # LXQt main menu
@@ -187,9 +201,11 @@ class Accumulator:
 # ABS order: for this gamepad b0=B(south) b1=A(east) b2=X(north) b3=Y(west)
 # b4=L1 b5=R1 b6=L2 b7=R2 b8=SELECT b9=START b10=FN b11=L3 b12=R3
 # b13..b16 = D-pad up/down/left/right; a0..a3 = left X/Y, right X/Y.
+# shortcut: games get the right stick as the left stick too (the left one sends random
+# values on the tested unit); use leftx:a0,lefty:a1 again once it is fixed
 SDL_BINDINGS = ("a:b0,b:b1,x:b3,y:b2,back:b8,start:b9,guide:b10,leftshoulder:b4,"
                 "rightshoulder:b5,lefttrigger:b6,righttrigger:b7,leftstick:b11,rightstick:b12,"
-                "dpup:b13,dpdown:b14,dpleft:b15,dpright:b16,leftx:a0,lefty:a1,rightx:a2,righty:a3,"
+                "dpup:b13,dpdown:b14,dpleft:b15,dpright:b16,leftx:a2,lefty:a3,rightx:a2,righty:a3,"
                 "platform:Linux,")
 
 

@@ -132,3 +132,13 @@ def test_both_sticks_together_are_capped():
 def test_keyboard_dpad_steps_cover_all_four_directions():
     assert set(M.KEYBOARD_STEP) == {M.BTN_DPAD_UP, M.BTN_DPAD_DOWN, M.BTN_DPAD_LEFT, M.BTN_DPAD_RIGHT}
     assert M.KEYBOARD_STEP[M.BTN_DPAD_LEFT] == tuple(-v for v in M.KEYBOARD_STEP[M.BTN_DPAD_RIGHT])
+
+
+def test_taskbar_stops_step_and_stay_on_screen():
+    assert M.bar_stop(20, 1) == 60 and M.bar_stop(60, -1) == 20
+    assert M.bar_stop(20, -1) == 20 and M.bar_stop(700, 1) == 700   # ends stay put
+    assert M.bar_stop(333, 1) == 380                                 # off-grid x snaps onto the grid
+
+
+def test_right_stick_doubles_as_left_stick_for_games():
+    assert "leftx:a2,lefty:a3" in M.SDL_BINDINGS

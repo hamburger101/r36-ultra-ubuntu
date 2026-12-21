@@ -1,0 +1,7 @@
+- USB-C: power to the port is switched on,
+  so drives and dongles are detected
+- FN + D-pad left/right moves along the
+  taskbar; D-pad steps while on it
+- Right stick also works as the left stick
+  in games (no drift)
+- Language setting fixed (UTF-8 file names)

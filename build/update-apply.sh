@@ -68,6 +68,11 @@ if [[ -d $S/files ]]; then
         /home/r36/.config/openbox/rc.xml /home/r36/.config/openbox/lxqt-rc.xml
       chown r36:r36 /home/r36/.config/openbox/*.xml 2>/dev/null || true
     fi
+    if [[ -d $S/desktop/retroarch-autoconfig ]]; then
+      install -d -o r36 -g r36 /home/r36/.config/retroarch /home/r36/.config/retroarch/autoconfig \
+        /home/r36/.config/retroarch/autoconfig/udev
+      install -m 644 -o r36 -g r36 "$S"/desktop/retroarch-autoconfig/*.cfg /home/r36/.config/retroarch/autoconfig/udev/
+    fi
   fi
 fi
 

@@ -539,6 +539,17 @@
 				regulator-always-on;
 				regulator-boot-on;
 			};
+
+			/*
+			 * R36U: RK817 switch that puts the boost's 5 V on the USB-C port.
+			 * Without a node Linux registered it "disabled", so USB drives and
+			 * dongles got no power and were never detected (boot log 2026-12-21).
+			 */
+			otg_switch: OTG_SWITCH {
+				regulator-name = "otg_switch";
+				regulator-always-on;
+				regulator-boot-on;
+			};
 		};
 
 		rk817_charger: charger {

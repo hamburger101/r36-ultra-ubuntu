@@ -17,6 +17,9 @@ keyboard, so no real mouse or keyboard is needed.
 | START | Enter |
 | D-pad | arrow keys (move in lists, menus and file views) |
 | SELECT | open the main menu (bottom-left) |
+| FN + D-pad left / right | jump onto the taskbar, then along it (A clicks) |
+| D-pad (pointer on the taskbar) | left / right = next item, up = leave the taskbar |
+| D-pad (keyboard open) | move key by key on the on-screen keyboard, A types |
 | L1 / R1 | switch to the previous / next window |
 | L2 / R2 | Shift+Tab / Tab: move between buttons and fields |
 | R3 (press the right stick) | held = Ctrl (e.g. R3 + A on files selects several) |

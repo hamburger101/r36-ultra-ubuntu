@@ -95,6 +95,7 @@ class Pad:
         self.auto_game = False
         self.dev = self.power = None
         self.onboard = None
+        self.pos = [M.SCREEN // 2, M.SCREEN // 2]     # pointer position, kept by counting our own moves
         # shortcut: left stick ignored (on the tested unit it sends random X values), add M.ABS_X/Y back once it is fixed
         self.ax = {c: 0 for c in (M.ABS_RX, M.ABS_RY)}
         self.amax = 1800
@@ -139,8 +140,7 @@ class Pad:
             p = subprocess.Popen(cmd, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
             if name == "keyboard":
                 self.onboard = p
-                self.jump(-4000, -4000)                 # top-left corner, then onto "Q"
-                self.jump(*M.KEYBOARD_FIRST_KEY)
+                self.warp(*M.KEYBOARD_FIRST_KEY)
         except OSError:
             pass
 
@@ -166,6 +166,29 @@ class Pad:
         self.mouse.write(ecodes.EV_REL, ecodes.REL_X, dx)
         self.mouse.write(ecodes.EV_REL, ecodes.REL_Y, dy)
         self.mouse.syn()
+        self.pos = [M.clamp(self.pos[0] + dx), M.clamp(self.pos[1] + dy)]
+
+    def warp(self, x, y):
+        """Put the pointer on an exact screen spot (the virtual mouse has no acceleration)."""
+        self.jump(-4000, -4000)
+        self.jump(x, y)
+
+    def taskbar_nav(self, ev):
+        """FN + D-pad left/right jumps onto the taskbar and along it; while the pointer
+        is on the taskbar the D-pad alone steps left/right and UP leaves it."""
+        on_bar = self.pos[1] >= M.BAR_TOP
+        lr = ev.code in (M.BTN_DPAD_LEFT, M.BTN_DPAD_RIGHT)
+        if (self.map.mode != M.DESKTOP or ev.code in self.map.down
+                or not ((self.map.fn and lr) or (on_bar and not self.map.fn and ev.code in M.KEYBOARD_STEP))):
+            return False
+        if ev.value == 1:
+            if ev.code == M.BTN_DPAD_UP:
+                self.jump(0, -150)
+            elif lr:
+                step = 1 if ev.code == M.BTN_DPAD_RIGHT else -1
+                x = M.bar_stop(self.pos[0], step) if on_bar else (20 if step > 0 else 700)
+                self.warp(x, M.BAR_Y)
+        return True
 
     def keyboard_nav(self, ev):
         """D-pad moves between on-screen keyboard keys while it is open."""
@@ -192,6 +215,7 @@ class Pad:
                 wrote = True
         if wrote:
             self.mouse.syn()
+            self.pos = [M.clamp(self.pos[0] + dx), M.clamp(self.pos[1] + dy)]
 
     def check_games(self):
         running = game_running()
@@ -223,7 +247,7 @@ class Pad:
                         if ev.type == ecodes.EV_KEY:
                             if dev is self.power and ev.code != ecodes.KEY_POWER:
                                 continue
-                            if dev is self.dev and self.keyboard_nav(ev):
+                            if dev is self.dev and (self.keyboard_nav(ev) or self.taskbar_nav(ev)):
                                 continue
                             self.emit(self.map.key(ev.code, ev.value))
                         elif ev.type == ecodes.EV_ABS and dev is self.dev and ev.code in self.ax:
