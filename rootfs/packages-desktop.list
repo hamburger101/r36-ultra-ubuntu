@@ -74,3 +74,8 @@ libretro-mgba
 libretro-beetle-pce-fast
 # udisks2 runs this to eject a USB drive (the file manager said "Error" without it)
 eject
+# "Extract here" / "Compress" in the file manager (nothing could open archives before)
+lxqt-archiver
+unzip
+zip
+7zip
