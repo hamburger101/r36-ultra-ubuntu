@@ -1,0 +1,217 @@
+#!/usr/bin/python3
+"""LED36: colors of the R36 Ultra stick lights and the indicator light.
+
+D-pad moves the highlight, A (or START) chooses, B closes. Choices apply at
+once and are kept (r36-leds saves them). The stick chip only has these nine
+fixed effects; both sticks always show the same one.
+"""
+import colorsys
+import os
+import subprocess
+import sys
+
+STICK_LED = "/sys/class/leds/r36:sticks"
+CONF = "/etc/r36/leds.conf"
+STICKS = [("Off", "0", None), ("Red", "1", "#ff3030"), ("Yellow", "2", "#ffd83d"),
+          ("Green", "3", "#30ff60"), ("Cyan", "4", "#30f0ff"), ("Blue", "5", "#4060ff"),
+          ("Pink", "6", "#ff40ff"), ("White", "7", "#ffffff"), ("Pulse", "8", "pulse"),
+          ("Rainbow", "9", "rainbow")]
+LIGHT = [("Off", "off", None), ("Blue", "blue", "#4060ff"), ("Red", "red", "#ff3030"),
+         ("Purple", "purple", "#c040ff")]
+COLS = 5
+ITEMS = [("sticks",) + s for s in STICKS] + [("light",) + s for s in LIGHT]
+BG, CARD, EDGE, TEXT, DIM = "#0d0f16", "#191c28", "#2c3144", "#f2f4ff", "#9aa1b8"
+W, H = 720, 640
+
+
+def move(i, key):
+    """Index after an arrow key: rows of COLS items, the last row is the indicator light."""
+    row, col = divmod(i, COLS)
+    if key == "Left":
+        return i - 1 if col else i
+    if key == "Right":
+        return i + 1 if col < COLS - 1 and i + 1 < len(ITEMS) else i
+    row += {"Up": -1, "Down": 1}[key]
+    if not 0 <= row <= (len(ITEMS) - 1) // COLS:
+        return i
+    return min(row * COLS + col, len(ITEMS) - 1)
+
+
+def read_conf(path=CONF):
+    """The saved choices; the start-up defaults when nothing was chosen yet."""
+    cur = {"sticks": "0", "light": "blue"}
+    try:
+        with open(path) as f:
+            for ln in f:
+                k, _, v = ln.strip().partition("=")
+                if any(k == item[0] and v == item[2] for item in ITEMS):
+                    cur[k] = v
+    except OSError:
+        pass
+    return cur
+
+
+def blend(color, amount, base=BG):
+    """color over base; amount 0..1."""
+    a, b = (tuple(int(c[i:i + 2], 16) for i in (1, 3, 5)) for c in (color, base))
+    return "#%02x%02x%02x" % tuple(round(y + (x - y) * amount) for x, y in zip(a, b))
+
+
+def hue(h):
+    return "#%02x%02x%02x" % tuple(round(c * 255) for c in colorsys.hsv_to_rgb(h % 1, 0.8, 1))
+
+
+def rect(i):
+    """Screen box (x, y, width, height) of item i."""
+    row, col = divmod(i, COLS)
+    return 24 + col * 136, (258, 348, 488)[row], 128, 80
+
+
+def ask_helper(kind, value):
+    """Apply and save one choice; returns an error text or None."""
+    try:
+        r = subprocess.run(["sudo", "-n", "/usr/local/sbin/r36-leds", kind, value],
+                           capture_output=True, text=True, timeout=10)
+    except (OSError, subprocess.TimeoutExpired) as e:
+        return str(e)
+    return None if r.returncode == 0 else (r.stderr.strip().splitlines() or ["unknown error"])[-1]
+
+
+class App:
+    def __init__(self, root):
+        self.root, self.cur, self.keys, self.t = root, read_conf(), True, 0
+        self.last = None
+        self.error = None if os.path.exists(STICK_LED) else "Stick lights not found: restart to finish the update."
+        self.sel = int(self.cur["sticks"])
+        root.title("LED36")
+        root.configure(bg=BG)
+        root.geometry(f"{W}x{H}")
+        import tkinter
+        self.cv = cv = tkinter.Canvas(root, bg=BG, highlightthickness=0, width=W, height=H)
+        cv.pack(fill="both", expand=True)
+        for k in ("Left", "Right", "Up", "Down"):
+            root.bind(f"<{k}>", lambda e, k=k: self.arrow(k))
+        root.bind("<Return>", lambda e: self.choose())
+        root.bind("<Escape>", lambda e: root.destroy())
+        cv.bind("<Motion>", self.motion)
+        cv.bind("<Button-1>", self.click)
+        self.draw()
+        self.tick()
+
+    def arrow(self, key):
+        self.keys, self.sel = True, move(self.sel, key)
+        self.draw()
+
+    def hit(self, e):
+        for i in range(len(ITEMS)):
+            x, y, w, h = rect(i)
+            if x <= e.x <= x + w and y <= e.y <= y + h:
+                return i
+        return None
+
+    def motion(self, e):
+        moved = self.last is not None and self.last != (e.x, e.y)
+        self.last = (e.x, e.y)
+        i = self.hit(e)
+        if moved:
+            self.keys = False
+            if i is not None and i != self.sel:
+                self.sel = i
+                self.draw()
+
+    def click(self, e):
+        """A is a mouse click: after the D-pad it chooses the highlighted item,
+        wherever the pointer happens to be."""
+        if not self.keys:
+            i = self.hit(e)
+            if i is None:
+                return
+            self.sel = i
+        self.choose()
+
+    def choose(self):
+        kind, _, value, _ = ITEMS[self.sel]
+        self.error = ask_helper(kind, value)
+        if self.error is None:
+            self.cur[kind] = value
+        self.draw()
+
+    def effect(self, kind):
+        return next(c for k, _, v, c in ITEMS if k == kind and v == self.cur[kind])
+
+    def tick(self):
+        self.t += 1
+        if self.effect("sticks") in ("pulse", "rainbow"):
+            self.preview()
+        self.root.after(120, self.tick)
+
+    def ring(self, x, y):
+        color, cv = self.effect("sticks"), self.cv
+        if color == "pulse":                       # the colors in turn, fading in and out
+            step = self.t % 20
+            color = blend(STICKS[1 + self.t // 20 % 7][2], 1 - abs(step - 10) / 10)
+        if color and color != "rainbow":
+            for r, a in ((74, .10), (68, .22), (62, .42)):
+                cv.create_oval(x - r, y - r, x + r, y + r, fill=blend(color, a, CARD), width=0, tags="p")
+        cv.create_oval(x - 55, y - 55, x + 55, y + 55, fill="#0a0b10", outline=EDGE, width=2, tags="p")
+        if color == "rainbow":
+            for i in range(12):
+                cv.create_arc(x - 48, y - 48, x + 48, y + 48, start=i * 30, extent=31, style="arc",
+                              width=10, outline=hue(i / 12 + self.t / 20), tags="p")
+        else:
+            cv.create_oval(x - 48, y - 48, x + 48, y + 48, outline=color or EDGE, width=10, tags="p")
+        cv.create_oval(x - 32, y - 32, x + 32, y + 32, fill="#3a3f52", outline="#525972", width=3, tags="p")
+
+    def preview(self):
+        cv = self.cv
+        cv.delete("p")
+        self.ring(170, 122)
+        self.ring(550, 122)
+        light = self.effect("light")
+        if light:
+            for r, a in ((26, .18), (19, .4)):
+                cv.create_oval(360 - r, 108 - r, 360 + r, 108 + r, fill=blend(light, a, CARD), width=0, tags="p")
+        cv.create_oval(349, 97, 371, 119, fill=light or "#0a0b10", outline=EDGE, width=2, tags="p")
+
+    def draw(self):
+        cv = self.cv
+        cv.delete("all")
+        cv.create_rectangle(24, 14, 696, 214, fill=CARD, outline=EDGE)
+        cv.create_text(360, 152, text="Indicator", fill=DIM, font=("DejaVu Sans", -17))
+        self.preview()
+        for y, text in ((236, "Stick lights"), (466, "Indicator light")):
+            cv.create_text(24, y, text=text, anchor="w", fill=TEXT, font=("DejaVu Sans", -21, "bold"))
+        for i, (kind, name, value, color) in enumerate(ITEMS):
+            x, y, w, h = rect(i)
+            on = self.cur[kind] == value
+            cv.create_rectangle(x, y, x + w, y + h, fill=EDGE if on else CARD,
+                                outline="#ffffff" if i == self.sel else EDGE, width=4 if i == self.sel else 1)
+            if color in ("pulse", "rainbow"):
+                for n in range(7):
+                    c = STICKS[1 + n][2] if color == "pulse" else hue(n / 7)
+                    cv.create_rectangle(x + 15 + n * 14, y + 14, x + 29 + n * 14, y + 38, fill=c, width=0)
+            else:
+                cv.create_rectangle(x + 15, y + 14, x + 113, y + 38, fill=color or BG, outline=EDGE)
+            cv.create_text(x + w / 2, y + 58, text=("\u2713 " if on else "") + name, fill=TEXT,
+                           font=("DejaVu Sans", -18, "bold" if on else "normal"))
+        cv.create_text(360, 604, fill="#ff9090" if self.error else DIM, width=680, font=("DejaVu Sans", -18),
+                       text=self.error or "D-pad: move     A: choose     B: close")
+
+
+def main():
+    try:
+        import tkinter
+    except ImportError:        # the update could not download it (no Wi-Fi): fetch it now
+        if "--retry" in sys.argv:
+            sys.exit("LED36 needs the package python3-tk")
+        os.execvp("xterm", ["xterm", "-fullscreen", "-fa", "DejaVu Sans Mono:pixelsize=22", "-e", "sh", "-c",
+                            "echo 'LED36 needs one small download (Wi-Fi on)...'; sudo apt-get update; "
+                            "sudo apt-get install -y python3-tk && exec led36 --retry; "
+                            "echo; echo 'Download failed. Check Wi-Fi. START closes this.'; read x"])
+    root = tkinter.Tk(className="LED36")
+    App(root)
+    root.mainloop()
+
+
+if __name__ == "__main__":
+    main()

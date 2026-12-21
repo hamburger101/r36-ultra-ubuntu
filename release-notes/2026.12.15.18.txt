@@ -1,0 +1,5 @@
+- New app LED36: stick light colors,
+  pulse, rainbow or off, and indicator
+  light blue, red, purple or off
+  (menu > Preferences > LED36)
+- The main menu now lists your apps

@@ -1,0 +1,27 @@
+#!/bin/sh
+# Set the R36 Ultra lights and remember the choice (used by the LED36 app).
+#   r36-leds sticks 0-9 | r36-leds light off|blue|red|purple | r36-leds apply
+CONF=${R36_LEDS_CONF:-/etc/r36/leds.conf}
+SYS=${R36_LEDS_SYS:-/sys/class/leds}
+sticks=$(sed -n 's/^sticks=\([0-9]\)$/\1/p' "$CONF" 2>/dev/null)
+light=$(sed -n 's/^light=\([a-z]*\)$/\1/p' "$CONF" 2>/dev/null)
+: "${sticks:=0}" "${light:=blue}"
+
+case "$1:$2" in
+  apply:) ;;
+  sticks:[0-9]) sticks=$2 ;;
+  light:off|light:blue|light:red|light:purple) light=$2 ;;
+  *) echo "usage: r36-leds sticks 0-9 | light off|blue|red|purple | apply" >&2; exit 2 ;;
+esac
+
+if [ "$1" != light ]; then
+  echo "$sticks" > "$SYS/r36:sticks/brightness" || exit 1
+fi
+if [ "$1" != sticks ]; then
+  red=0; blue=0
+  case $light in red) red=1 ;; blue) blue=1 ;; purple) red=1; blue=1 ;; esac
+  echo "$red" > "$SYS/red:charging/brightness" && echo "$blue" > "$SYS/blue:status/brightness" || exit 1
+fi
+if [ "$1" != apply ]; then
+  printf 'sticks=%s\nlight=%s\n' "$sticks" "$light" > "$CONF.new" && mv "$CONF.new" "$CONF"
+fi

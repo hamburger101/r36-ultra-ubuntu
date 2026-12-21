@@ -53,6 +53,16 @@ the test image: Wi-Fi, Bluetooth (USB adapter), sound, brightness, updates,
 controller test, system information, restart / power off.
 D-pad moves, A chooses, **B on its first page closes it**.
 
+## LED36 (light colors)
+
+Main menu (SELECT) > Preferences > **LED36**. D-pad moves, A chooses, B closes.
+Changes apply at once and are put back at every start-up.
+
+* **Stick lights:** off, red, yellow, green, cyan, blue, pink, white, pulse, rainbow.
+  These are fixed effects of the light chip: no other colors or brightness, and
+  both sticks always match.
+* **Indicator light:** off, blue, red, purple (it is one blue and one red LED).
+
 ## Games (RetroArch)
 
 1. Copy your own game files into the **ROMs** folder in your home folder

@@ -82,7 +82,7 @@ Volume up/down: `adc-keys` on SARADC channel 2 in both ArkOS4Clone DTBs and RX (
 | Charger detect | GPIO3_A5 (RK817 charger `dc_det`) | A44, A510 |
 | Vibration motor | GPIO3_A6 (`rumble-gpio`) | A44, A510 (absent in RX) |
 | Red LED / blue LED | GPIO0_C1 / GPIO0_A0 | A510 (`arkos4clone-led`); RX same pins |
-| Joystick RGB LEDs | GPIO2_A1 (green), GPIO2_A2 (red), controller pulse/irq GPIO0_B3/B4 | A510 — "R36Ultra V2" feature; not in scope for bring-up |
+| Stick lights (`keros,lite` chip) | control GPIO0_B3, power enable GPIO0_B6 | stock card DTB (`udt_led` ctrl-gpios, `fb_keros@1C` led-gpio); pulse protocol from github.com/ImanolBarba/keros-leds |
 | Battery | RK817 fuel gauge; design capacity 2832 mAh, qmax 3115 mAh (A510) vs 4000 mAh (RX) vs 3500 mAh (review) | ⚠️ use A510 values |
 
 ## MMC numbering — important for safety

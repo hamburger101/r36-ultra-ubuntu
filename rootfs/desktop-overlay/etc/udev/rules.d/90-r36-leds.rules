@@ -1,0 +1,2 @@
+# put the lights chosen in LED36 back at start-up, as soon as the stick lights exist
+ACTION=="add", SUBSYSTEM=="leds", KERNEL=="r36:sticks", RUN+="/usr/local/sbin/r36-leds apply"

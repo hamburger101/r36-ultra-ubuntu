@@ -79,3 +79,7 @@ lxqt-archiver
 unzip
 zip
 7zip
+# window toolkit of the LED36 app
+python3-tk
+# tells the main menu which apps to list (without it the menu has no app entries)
+lxqt-menu-data

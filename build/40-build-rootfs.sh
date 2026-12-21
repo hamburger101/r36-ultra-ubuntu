@@ -86,8 +86,9 @@ rm -f "$RF"/etc/ssh/ssh_host_*          # regenerated on the device at first boo
 
 if [[ $DESKTOP == 1 ]]; then
   echo "== desktop: LXQt + Openbox, user 'r36' logged in automatically"
-  rsync -rlt --chown=root:root --chmod=D755,F644 "$PROJ/rootfs/desktop-overlay/" "$RF/"
-  chmod 755 "$RF/usr/local/bin/r36-padd" "$RF/usr/local/bin/r36-settings" "$RF/usr/local/bin/r36-battery-text"
+  rsync -rlt --exclude __pycache__ --chown=root:root --chmod=D755,F644 "$PROJ/rootfs/desktop-overlay/" "$RF/"
+  chmod 755 "$RF/usr/local/bin/r36-padd" "$RF/usr/local/bin/r36-settings" "$RF/usr/local/bin/r36-battery-text" \
+    "$RF/usr/local/bin/led36" "$RF/usr/local/sbin/r36-leds"
   chmod 440 "$RF/etc/sudoers.d/r36"
   chroot "$RF" visudo -cqf /etc/sudoers.d/r36 || { echo "ERROR: sudoers file invalid"; exit 1; }
   groups=""

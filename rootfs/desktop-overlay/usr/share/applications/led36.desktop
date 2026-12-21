@@ -1,0 +1,7 @@
+[Desktop Entry]
+Type=Application
+Name=LED36
+Comment=Stick light and indicator light colors
+Exec=led36
+Icon=led36
+Categories=Settings;

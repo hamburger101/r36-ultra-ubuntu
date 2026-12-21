@@ -113,7 +113,7 @@ check "apt kernel pin + hold in place" "test -s /etc/apt/preferences.d/r36-no-ge
 echo "== update mechanism (signed test update served from this PC, never published)"
 UPD="$Q/upd"; BAD="$Q/upd-bad"
 TESTVER="$(tr -d ' \r\n' < "$PROJ/VERSION").99"
-OUTDIR="$UPD" VERSION="$TESTVER" NOTES="emulator test update" EXTRA_FILE="installed-by-$TESTVER" \
+KERNEL=1 OUTDIR="$UPD" VERSION="$TESTVER" NOTES="emulator test update" EXTRA_FILE="installed-by-$TESTVER" \
   bash "$PROJ/build/70-make-update.sh" > "$Q/make-update.log" 2>&1 || { echo "   FAIL: making test update"; tail "$Q/make-update.log"; fail=1; }
 cp -r "$UPD" "$BAD"; sed -i 's/emulator test update/TAMPERED/' "$BAD/r36-update.json"
 (cd "$Q" && python3 -m http.server 8099 --bind 127.0.0.1 > "$Q/http.log" 2>&1) & HPID=$!
@@ -136,6 +136,8 @@ if [[ ${DESKTOP:-0} == 1 ]]; then
   check "desktop: eject command present (USB eject)" "command -v eject"
   check "desktop: archive tools present (Extract here)" "command -v lxqt-archiver && command -v unzip && command -v 7z"
   check "desktop: Extract here works (on its own Xvfb: the emulated GPU can freeze Xorg)" "rm -rf /home/r36/zt; runuser -u r36 -- sh -c 'mkdir -p /home/r36/zt && cd /home/r36/zt && echo hi > hello.txt && zip -q test.zip hello.txt && rm hello.txt'; cd /tmp; DEBIAN_FRONTEND=noninteractive apt-get install -y -q --no-install-recommends xvfb >/dev/null 2>&1; runuser -u r36 -- sh -c 'Xvfb :5 -screen 0 720x720x24 >/dev/null 2>&1 &'; sleep 8; runuser -u r36 -- env DISPLAY=:5 timeout 150 lxqt-archiver --extract-here file:///home/r36/zt/test.zip; echo rc=\$?; pkill -x Xvfb; ls -la /home/r36/zt; test -f /home/r36/zt/hello.txt"
+  check "desktop: LED36 opens (the lights themselves need the handheld)" "python3 -c 'import tkinter' && udevadm verify /etc/udev/rules.d/90-r36-leds.rules && test -x /usr/local/sbin/r36-leds || exit 1; runuser -u r36 -- sh -c 'Xvfb :6 -screen 0 720x720x24 >/dev/null 2>&1 &'; sleep 8; runuser -u r36 -- sh -c 'DISPLAY=:6 led36 >/tmp/led36.out 2>&1 &'; for i in \$(seq 12); do sleep 5; DISPLAY=:6 xwininfo -name LED36 2>/dev/null | grep -E 'Width|Map State' && break; done; r=\$?; cat /tmp/led36.out; pkill -f 'bin/led3[6]'; pkill -x Xvfb; exit \$r"
+  check "stick light driver installed for this kernel" "modinfo -F alias r36-stick-leds | grep stick-leds"
   check "desktop: battery % added to the taskbar" "grep -c '^plugins=.*battery,worldclock' /home/r36/.config/lxqt/panel.conf && grep -x 'command=r36-battery-text' /home/r36/.config/lxqt/panel.conf && test -x /usr/local/bin/r36-battery-text && stat -c %U /home/r36/.config/lxqt/panel.conf | grep -x r36"
   check "desktop: 12-hour clock saved, panel still running" "grep -x 'customFormat=h:mm AP' /home/r36/.config/lxqt/panel.conf && stat -c %U /home/r36/.config/lxqt/panel.conf | grep -x r36 && pgrep -u r36 -x lxqt-panel"
   # last desktop check: restarts the session, so the file manager setting is fixed the way it is on the device

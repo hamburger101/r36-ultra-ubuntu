@@ -29,7 +29,7 @@ grep -vE '^\s*(#|$)' "$PROJ/rootfs/packages-bringup.list" > "$ST/packages.txt"
 # desktop systems (Stage 3 image) also get the desktop files and packages;
 # apply.sh decides on the handheld which kind of system it is updating
 mkdir -p "$ST/desktop/files"
-rsync -rlt --chmod=D755,F644 "$PROJ/rootfs/desktop-overlay/" "$ST/desktop/files/"
+rsync -rlt --exclude __pycache__ --chmod=D755,F644 "$PROJ/rootfs/desktop-overlay/" "$ST/desktop/files/"
 chmod 755 "$ST/desktop/files/usr/local/bin/"*
 chmod 755 "$ST/desktop/files/usr/local/sbin/"*
 chmod 440 "$ST/desktop/files/etc/sudoers.d/r36"

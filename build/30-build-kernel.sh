@@ -103,11 +103,14 @@ for p in "$PROJ"/kernel/patches/rk915-*.patch; do
 done
 make -C . M="$KB/rk915" -j"$JOBS" modules >> "$LOG" 2>&1 || { tail -30 "$LOG"; exit 1; }
 find "$KB/rk915" -name '*.ko' -exec cp {} "$EXT/" \;
+rm -rf "$KB/r36-stick-leds"; cp -r "$PROJ/kernel/r36-stick-leds" "$KB/r36-stick-leds"
+make -C . M="$KB/r36-stick-leds" modules >> "$LOG" 2>&1 || { tail -30 "$LOG"; exit 1; }
+cp "$KB/r36-stick-leds/"*.ko "$EXT/"
 mkdir -p "$OUT/extra-modules/lib/firmware/rockchip"
 cp "$SRC/rk915-rei512/firmware/rockchip/"*.bin "$OUT/extra-modules/lib/firmware/rockchip/"
 echo "$KREL" > "$OUT/kernelrelease"
 echo "== every device-tree 'compatible' that needs an out-of-tree driver has one"
-for pair in rocknix-singleadc-joypad.ko:rocknix-singleadc-joypad rk915.ko:rockchip,rk915; do
+for pair in rocknix-singleadc-joypad.ko:rocknix-singleadc-joypad rk915.ko:rockchip,rk915 r36-stick-leds.ko:r36,stick-leds; do
   ko=${pair%%:*} compat=${pair#*:}
   [[ -f $EXT/$ko ]] || { echo "ERROR: $ko was not built"; exit 1; }
   echo "   ok: $ko built (device tree node: $compat)"
@@ -118,7 +121,7 @@ ls -la "$OUT" "$EXT"
 
 echo "== DTB sanity: decompile and check key nodes"
 dtc -q -I dtb -O dts "$OUT/rk3326-r36ultra.dtb" > "$OUT/rk3326-r36ultra.decompiled.dts"
-for want in 'model = "R36 Ultra"' 'rocknix,generic-dsi' 'rocknix-singleadc-joypad' 'rockchip,rk915' 'gpio-vibrator'; do
+for want in 'model = "R36 Ultra"' 'rocknix,generic-dsi' 'rocknix-singleadc-joypad' 'rockchip,rk915' 'gpio-vibrator' 'r36,stick-leds'; do
   grep -q "$want" "$OUT/rk3326-r36ultra.decompiled.dts" && echo "   ok: $want" || { echo "   MISSING: $want"; exit 1; }
 done
 # no pin may be claimed twice: the LCD enable pin GPIO3_A3 must not belong to UART5
