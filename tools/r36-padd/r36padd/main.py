@@ -96,7 +96,8 @@ class Pad:
         self.dev = self.power = None
         self.onboard = None
         self.onboard_t = 0.0
-        self.ax = {c: 0 for c in (M.ABS_X, M.ABS_Y, M.ABS_RX, M.ABS_RY)}
+        # shortcut: left stick ignored (on the tested unit it sends random X values), add M.ABS_X/Y back once it is fixed
+        self.ax = {c: 0 for c in (M.ABS_RX, M.ABS_RY)}
         self.amax = 1800
         self.acc = {k: M.Accumulator() for k in ("x", "y", "w", "h")}
 

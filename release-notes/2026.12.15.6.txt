@@ -1,0 +1,3 @@
+- Mouse pointer no longer drifts right:
+  the desktop ignores the left stick,
+  which sends random values for now

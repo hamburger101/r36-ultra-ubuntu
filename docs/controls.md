@@ -8,9 +8,9 @@ keyboard, so no real mouse or keyboard is needed.
 
 | Control | What it does |
 |---|---|
-| Right stick (or left stick) | move the mouse pointer (push a little = slow, all the way = fast) |
-| FN + a stick | scroll (up/down and sideways) |
-| A | left click (hold A and move a stick to drag) |
+| Right stick | move the mouse pointer (push a little = slow, all the way = fast) |
+| FN + right stick | scroll (up/down and sideways) |
+| A | left click (hold A and move the right stick to drag) |
 | X | right click (menus such as "Copy", "Paste", "Properties") |
 | L3 (press the left stick) | middle click |
 | B | Escape: back / close a menu or dialog |
@@ -29,10 +29,10 @@ keyboard, so no real mouse or keyboard is needed.
 | POWER | log out / restart / power off menu |
 | FN + SELECT | game mode on / off (see below) |
 
-> **Left stick:** on the first tested R36 Ultra the left stick gives no signal
-> under this system yet (it works in the original firmware; still being
-> investigated). Either stick moves the pointer, so the right stick alone is
-> enough.
+> **Left stick:** on the first tested R36 Ultra the left stick gives no proper
+> signal under this system yet (it works in the original firmware; still being
+> investigated). Its random values made the pointer drift, so the desktop
+> ignores it for now. Games still see it and may drift on the left stick.
 
 ## Game mode
 
