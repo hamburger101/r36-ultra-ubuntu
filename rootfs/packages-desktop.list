@@ -72,3 +72,5 @@ libretro-bsnes-mercury-performance
 libretro-gambatte
 libretro-mgba
 libretro-beetle-pce-fast
+# udisks2 runs this to eject a USB drive (the file manager said "Error" without it)
+eject

@@ -50,3 +50,42 @@ def adjust(vals, field, step):
         v[4] = (v[4] + step) % 60
     v[2] = min(v[2], calendar.monthrange(v[0], v[1])[1])
     return v
+
+
+PANEL_CONF = "/home/r36/.config/lxqt/panel.conf"     # the taskbar clock ([worldclock])
+FORMAT_24, FORMAT_12 = "HH:mm", "h:mm AP"
+
+
+def set_ini_keys(path, section, keys):
+    """Set keys inside one [section] of an ini file, keeping every other line as it is."""
+    with open(path) as f:
+        lines = f.read().splitlines()
+    out, inside = [], False
+    for ln in lines:
+        if ln.startswith("["):
+            if inside:
+                out += [f"{k}={v}" for k, v in keys.items()]
+                keys = {}
+            inside = ln.strip() == f"[{section}]"
+        elif inside and ln.split("=", 1)[0] in keys:
+            continue
+        out.append(ln)
+    if keys:
+        if not inside:
+            out.append(f"[{section}]")
+        out += [f"{k}={v}" for k, v in keys.items()]
+    with open(path, "w") as f:          # in place: keeps the file's owner (r36)
+        f.write("\n".join(out) + "\n")
+
+
+def clock_24h():
+    try:
+        with open(PANEL_CONF) as f:
+            return FORMAT_12 not in f.read()
+    except OSError:
+        return True
+
+
+def set_clock_24h(on):
+    set_ini_keys(PANEL_CONF, "worldclock", {"useAdvancedManualFormat": "true",
+                                            "customFormat": FORMAT_24 if on else FORMAT_12})

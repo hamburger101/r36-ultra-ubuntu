@@ -207,3 +207,13 @@ def test_set_cfg_line(tmp_path):
     p.write_text('a = "1"\ninput_analog_deadzone = "0.00"\n')
     main.set_cfg_line(str(p), "input_analog_deadzone", "0.12")
     assert p.read_text() == 'a = "1"\ninput_analog_deadzone = "0.12"\n'
+
+
+def test_set_ini_keys_only_touches_its_section(tmp_path):
+    from r36menu import clock
+    p = tmp_path / "panel.conf"
+    p.write_text("[a]\ncustomFormat=x\n\n[worldclock]\ntype=worldclock\ncustomFormat=old\n[b]\nk=1\n")
+    clock.set_ini_keys(str(p), "worldclock", {"customFormat": "h:mm AP"})
+    assert p.read_text() == "[a]\ncustomFormat=x\n\n[worldclock]\ntype=worldclock\ncustomFormat=h:mm AP\n[b]\nk=1\n"
+    clock.set_ini_keys(str(p), "new", {"k": "v"})
+    assert p.read_text().endswith("[new]\nk=v\n")

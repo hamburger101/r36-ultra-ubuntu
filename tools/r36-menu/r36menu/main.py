@@ -291,7 +291,8 @@ class Menu:
             now = datetime.datetime.now().astimezone().strftime("%a %d %b %Y  %H:%M")
             r = self.ui.menu("DATE & TIME", [f"Time zone: {tz}",
                                              f"Automatic time (internet): {'on' if auto else 'off'}",
-                                             "Set date and time by hand"],
+                                             "Set date and time by hand"]
+                             + ([f"24-hour clock: {'on' if clock.clock_24h() else 'off'}"] if DESKTOP else []),
                              index=idx, header=[now])
             if r is None:
                 return
@@ -302,8 +303,10 @@ class Menu:
                 ok, out = clock.run("set-ntp", "false" if auto else "true")
                 if not ok:
                     self.ui.message("DATE & TIME", wrap(out))
-            else:
+            elif r == 2:
                 self.set_time_by_hand()
+            else:
+                clock.set_clock_24h(not clock.clock_24h())
 
     def pick_zone(self):
         groups = clock.group_zones(clock.zones())

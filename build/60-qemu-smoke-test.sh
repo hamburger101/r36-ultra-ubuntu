@@ -129,6 +129,11 @@ if [[ ${DESKTOP:-0} == 1 ]]; then
   sleep 20; shot desktop-emulator-4-keyboard
   check "desktop: on-screen keyboard window opened" "pgrep -u r36 -x xvkbd"
   timeout 30 "${SSH[@]}" "pkill -u r36 -x xvkbd" || true
+  # 24-hour clock switch: the panel should pick up the changed file by itself
+  timeout 30 "${SSH[@]}" "PYTHONPATH=/opt/r36 python3 -c 'from r36menu import clock; clock.set_clock_24h(False)'" || true
+  sleep 8; shot desktop-emulator-5-clock-12h
+  check "desktop: eject command present (USB eject)" "command -v eject"
+  check "desktop: 12-hour clock saved, panel still running" "grep -x 'customFormat=h:mm AP' /home/r36/.config/lxqt/panel.conf && stat -c %U /home/r36/.config/lxqt/panel.conf | grep -x r36 && pgrep -u r36 -x lxqt-panel"
 fi
 kill $HPID 2>/dev/null || true
 if [[ ${CHECK_GITHUB:-0} == 1 ]]; then

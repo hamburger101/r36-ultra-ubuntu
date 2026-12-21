@@ -1,0 +1,4 @@
+- PS5 DualSense controller support (USB
+  and Bluetooth), with rumble
+- Date & time: 24-hour clock on/off
+- USB drives can be ejected (it said Error)
