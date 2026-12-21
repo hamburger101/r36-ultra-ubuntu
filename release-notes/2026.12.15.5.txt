@@ -1,0 +1,4 @@
+- Pressing Y shows "Opening keyboard..."
+  right away (it takes about 10 seconds)
+- A second Y while it opens no longer
+  cancels it
