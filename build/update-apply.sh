@@ -12,6 +12,11 @@
 #   modules/       extra kernel modules + firmware (joypad, RK915)
 set -euo pipefail
 S="${R36_STAGE:?}"
+# A copy of this run's output on BOOT, readable on a Windows PC (the full log
+# in /var/log is on the Linux partition, which Windows cannot open).
+if mkdir -p /boot/firmware/r36-logs 2>/dev/null; then
+  exec > >(tee -a "/boot/firmware/r36-logs/update-$(date +%Y%m%d-%H%M%S).txt") 2>&1
+fi
 say() { echo "== $*"; }
 DESKTOP=0
 [[ -f /etc/lightdm/lightdm.conf.d/50-r36.conf ]] && id r36 >/dev/null 2>&1 && DESKTOP=1
@@ -27,8 +32,13 @@ if [[ -s $S/packages.txt ]]; then
   done
   if [[ -n $missing ]]; then
     say "installing Ubuntu packages:$missing"
-    apt-get update
-    apt-get install -y --no-install-recommends $missing
+    # Not fatal: an apt problem (Wi-Fi, an interrupted earlier install) used to stop
+    # the whole update with code 100. The rest of the update still installs.
+    dpkg --configure -a || true
+    if ! { apt-get -o DPkg::Lock::Timeout=120 update && \
+           apt-get -o DPkg::Lock::Timeout=120 install -y --no-install-recommends $missing; }; then
+      say "WARNING: could not install:$missing (the next update tries again)"
+    fi
   fi
 fi
 

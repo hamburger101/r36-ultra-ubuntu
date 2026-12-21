@@ -122,6 +122,7 @@ check "tampered update is rejected" "R36_UPDATE_BASE_URL=http://10.0.2.2:8099/up
 check "signed update is found"     "R36_UPDATE_BASE_URL=http://10.0.2.2:8099/upd r36-update check; test \$? -eq 10"
 check "signed update installs"     "R36_UPDATE_BASE_URL=http://10.0.2.2:8099/upd r36-update install && grep -x VERSION=$TESTVER /etc/r36-release && grep -x installed-by-$TESTVER /etc/r36/test-marker && systemctl is-active r36-hotkeyd && test -f /opt/r36/r36padd/main.py && if id r36 >/dev/null 2>&1; then ! systemctl is-enabled r36-menu && test -f /usr/local/bin/r36-padd; else systemctl is-enabled r36-menu; fi"
 "${SSH[@]}" "tail -n 30 /var/log/r36-update.log 2>/dev/null | grep -v '^Get:\|^Fetched\|^Reading\|^Building'" | sed 's/^/   | /' || true
+check "update output copied to BOOT (readable on Windows)" "grep -l 'system kind' /boot/firmware/r36-logs/update-*.txt"
 check "same update not offered twice" "R36_UPDATE_BASE_URL=http://10.0.2.2:8099/upd r36-update check | grep 'up to date'"
 if [[ ${DESKTOP:-0} == 1 ]]; then
   check "desktop: update added the window rules (keyboard not full screen)" "grep -c 'class=\"XVkbd\"' /etc/xdg/openbox/rc.xml /home/r36/.config/openbox/lxqt-rc.xml && stat -c %U /home/r36/.config/openbox/lxqt-rc.xml | grep -x r36"

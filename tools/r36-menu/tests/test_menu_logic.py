@@ -217,3 +217,16 @@ def test_set_ini_keys_only_touches_its_section(tmp_path):
     assert p.read_text() == "[a]\ncustomFormat=x\n\n[worldclock]\ntype=worldclock\ncustomFormat=h:mm AP\n[b]\nk=1\n"
     clock.set_ini_keys(str(p), "new", {"k": "v"})
     assert p.read_text().endswith("[new]\nk=v\n")
+
+
+def test_emmc_copy_boot_script_never_writes_the_emmc():
+    ini = os.path.join(os.path.dirname(__file__), "..", "..", "..", "rootfs", "bringup-overlay",
+                       "usr", "share", "r36", "boot-emmc-copy.ini")
+    lines = [ln.strip() for ln in open(ini) if ln.strip() and not ln.strip().startswith("#")]
+    assert lines[0] == "odroidgoa-uboot-config" and lines[-1].startswith("booti ")
+    for ln in lines:
+        assert not any(w in ln for w in ("saveenv", "mmc write", "mmc erase", "ums", "fastboot",
+                                         "gpt", "ext4write", "rockusb", "fatrm")), ln
+        if "write" in ln:
+            assert ln.startswith("fatwrite mmc 1:1 "), ln          # only this card's BOOT partition
+    assert "mmc dev 1" in lines[lines.index(next(l for l in lines if l.startswith("load mmc")))-1]

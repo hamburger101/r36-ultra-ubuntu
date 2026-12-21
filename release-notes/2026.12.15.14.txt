@@ -1,0 +1,7 @@
+- Updates no longer stop with code 100 when
+  an Ubuntu download fails; the rest still
+  installs (charging fix, battery %)
+- Update and start-up logs readable on the PC
+- Settings: Copy original system data
+  (one-time, read-only copy of the original
+  wiring map, for the left stick fix)

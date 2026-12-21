@@ -1,6 +1,11 @@
 #!/bin/sh
 # Save this boot's kernel log, journal and hardware summary to the BOOT
 # partition (folder r36-logs), readable on a Windows PC. Keeps the last 10.
+# One-time eMMC copy boot (R36 Settings -> Copy original system data): put the
+# normal boot script back, whether or not the copy worked.
+if [ -f /boot/firmware/boot.ini.normal ]; then
+  mv -f /boot/firmware/boot.ini.normal /boot/firmware/boot.ini && sync
+fi
 d=/boot/firmware/r36-logs
 mkdir -p "$d" || exit 0
 f="$d/boot-$(date +%Y%m%d-%H%M%S).txt"
@@ -16,6 +21,7 @@ f="$d/boot-$(date +%Y%m%d-%H%M%S).txt"
   echo "== sdio";       for s in /sys/bus/sdio/devices/*; do [ -e "$s" ] && echo "$s $(cat $s/vendor $s/device 2>/dev/null | tr '\n' ' ')"; done
   echo "== net";        ip -br link
   echo "== power";      for p in /sys/class/power_supply/*; do echo "-- $p"; cat "$p/uevent"; done
+  echo "== update log"; tail -n 80 /var/log/r36-update.log 2>/dev/null
   echo "== regulators"; cat /sys/kernel/debug/regulator/regulator_summary 2>/dev/null | grep -i -E "otg|boost|host|midu|regulator "
   echo "== modules";    lsmod
   echo "== dmesg";      dmesg
