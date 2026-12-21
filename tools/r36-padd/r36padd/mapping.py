@@ -130,7 +130,10 @@ def tap(keys):
     return [("key", k, 1) for k in keys] + [("key", k, 0) for k in reversed(keys)]
 
 
-def stick_speed(value, maximum, deadzone=0.12, top=16.0):
+TOP = 8.0   # pointer px per 10 ms at full push (16 felt too fast on the handheld)
+
+
+def stick_speed(value, maximum, deadzone=0.12, top=TOP):
     """Stick position -> pointer speed in pixels per 10 ms tick (signed).
     Squared curve: small pushes give fine control, full push is fast."""
     if maximum <= 0:
@@ -156,7 +159,7 @@ def stick_motion(ax, maximum, fn=False):
         sx = max(-maximum, min(maximum, sx))
         sy = max(-maximum, min(maximum, sy))
         return (0.0, 0.0, -stick_speed(sy, maximum, top=0.25), stick_speed(sx, maximum, top=0.25))
-    top = 16.0
+    top = TOP
     dx = max(-top, min(top, lx + rx))
     dy = max(-top, min(top, ly + ry))
     return (dx, dy, 0.0, 0.0)

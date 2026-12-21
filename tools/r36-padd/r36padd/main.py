@@ -126,8 +126,13 @@ class Pad:
                 self.onboard.terminate()
                 self.onboard = None
                 return
-            # xvkbd: opens in well under a second, ~7 MB only while open (onboard took ~5-10 s)
-            cmd = ["xvkbd", "-xtest", "-compact", "-no-keypad", "-geometry", "720x250+0+424"]
+            # xvkbd: opens in well under a second, ~7 MB only while open (onboard took ~5-10 s).
+            # The strut reserves the bottom 296 px (keyboard + panel) so windows and drop-down
+            # lists stay above the keyboard; exec keeps xvkbd as this process, so Y can close it.
+            cmd = ["sh", "-c", "( for i in 1 2 3 4 5 6 7 8 9 10 11 12 13 14 15 16 17 18 19 20; do sleep 0.1; "
+                   "xprop -name 'xvkbd - Virtual Keyboard' -f _NET_WM_STRUT_PARTIAL 32c "
+                   "-set _NET_WM_STRUT_PARTIAL '0, 0, 0, 296, 0, 0, 0, 0, 0, 0, 0, 719' 2>/dev/null && break; done ) & "
+                   "exec xvkbd -xtest -compact -no-keypad -geometry 720x250+0+424"]
         else:
             cmd = PROGRAMS[name]
         try:

@@ -1,0 +1,3 @@
+- While the keyboard is open, windows and
+  suggestion lists stay above it
+- Mouse pointer moves at half the top speed

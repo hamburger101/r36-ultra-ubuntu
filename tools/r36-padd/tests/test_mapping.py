@@ -78,7 +78,7 @@ def test_stick_speed_curve():
     assert M.stick_speed(0, 1800) == 0
     assert M.stick_speed(100, 1800) == 0          # inside dead zone
     slow, fast = M.stick_speed(700, 1800), M.stick_speed(1800, 1800)
-    assert 0 < slow < fast and abs(fast - 16.0) < 1e-6
+    assert 0 < slow < fast and abs(fast - M.TOP) < 1e-6
     assert M.stick_speed(-1800, 1800) == -fast
 
 
@@ -109,11 +109,11 @@ def test_sdl_guid_layouts():
 def test_right_stick_alone_moves_pointer():
     # the left stick gives no signal on some units: the right stick must work alone
     dx, dy, wv, wh = M.stick_motion({M.ABS_RX: 1800, M.ABS_RY: -1800}, 1800)
-    assert dx > 10 and dy < -10 and wv == 0 and wh == 0
+    assert dx > 5 and dy < -5 and wv == 0 and wh == 0
 
 
 def test_left_stick_moves_pointer_and_rest_is_still():
-    assert M.stick_motion({M.ABS_X: -1800}, 1800)[0] < -10
+    assert M.stick_motion({M.ABS_X: -1800}, 1800)[0] < -5
     assert M.stick_motion({M.ABS_X: 50, M.ABS_Y: -50, M.ABS_RX: 40, M.ABS_RY: 0}, 1800) == (0.0, 0.0, 0.0, 0.0)
 
 
@@ -126,4 +126,4 @@ def test_fn_plus_stick_scrolls_instead_of_moving():
 
 def test_both_sticks_together_are_capped():
     dx, dy, _, _ = M.stick_motion({M.ABS_X: 1800, M.ABS_RX: 1800}, 1800)
-    assert dx == 16.0
+    assert dx == M.TOP
