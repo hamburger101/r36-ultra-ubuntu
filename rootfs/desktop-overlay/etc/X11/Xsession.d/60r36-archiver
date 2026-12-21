@@ -1,0 +1,11 @@
+# The file manager defaults to file-roller, which is not installed, so "Extract"
+# silently did nothing. Done at session start because it rewrites this file on exit.
+for r36_p in lxqt default; do
+  r36_c="$HOME/.config/pcmanfm-qt/$r36_p/settings.conf"
+  if [ -f "$r36_c" ]; then
+    sed -i 's/^Archiver=file-roller$/Archiver=lxqt-archiver/' "$r36_c" || true
+  else
+    { mkdir -p "${r36_c%/*}" && printf '[System]\nArchiver=lxqt-archiver\n' > "$r36_c"; } || true
+  fi
+done
+unset r36_p r36_c

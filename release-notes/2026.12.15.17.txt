@@ -1,0 +1,3 @@
+- Extract Here / Extract to work in the
+  file manager, with a progress window
+  (it was set to a missing program)
