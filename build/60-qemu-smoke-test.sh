@@ -122,6 +122,13 @@ check "tampered update is rejected" "R36_UPDATE_BASE_URL=http://10.0.2.2:8099/up
 check "signed update is found"     "R36_UPDATE_BASE_URL=http://10.0.2.2:8099/upd r36-update check; test \$? -eq 10"
 check "signed update installs"     "R36_UPDATE_BASE_URL=http://10.0.2.2:8099/upd r36-update install && grep -x VERSION=$TESTVER /etc/r36-release && grep -x installed-by-$TESTVER /etc/r36/test-marker && systemctl is-active r36-hotkeyd && test -f /opt/r36/r36padd/main.py && if id r36 >/dev/null 2>&1; then ! systemctl is-enabled r36-menu && test -f /usr/local/bin/r36-padd; else systemctl is-enabled r36-menu; fi"
 check "same update not offered twice" "R36_UPDATE_BASE_URL=http://10.0.2.2:8099/upd r36-update check | grep 'up to date'"
+if [[ ${DESKTOP:-0} == 1 ]]; then
+  check "desktop: update added the window rules (keyboard not full screen)" "grep -c 'class=\"Onboard\"' /etc/xdg/openbox/rc.xml /home/r36/.config/openbox/lxqt-rc.xml && stat -c %U /home/r36/.config/openbox/lxqt-rc.xml | grep -x r36"
+  timeout 60 "${SSH[@]}" "pkill -x pcmanfm-qt; timeout 15 $U openbox --reconfigure </dev/null >/dev/null 2>&1; sleep 2; cd /tmp; nohup setsid $U onboard -s 720x250 -x 0 -y 424 >/dev/null 2>&1 < /dev/null &" || echo "   (keyboard start command timed out)"
+  sleep 20; shot desktop-emulator-4-keyboard
+  check "desktop: on-screen keyboard window opened" "pgrep -u r36 -x onboard || pgrep -u r36 -f bin/onboard"
+  timeout 30 "${SSH[@]}" "pkill -u r36 -f bin/onboard" || true
+fi
 kill $HPID 2>/dev/null || true
 if [[ ${CHECK_GITHUB:-0} == 1 ]]; then
   check "published GitHub release verifies" "r36-update check; rc=\$?; [ \$rc -eq 0 ] || [ \$rc -eq 10 ]"

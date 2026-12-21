@@ -143,6 +143,25 @@ def stick_speed(value, maximum, deadzone=0.12, top=16.0):
     return (1 if x > 0 else -1) * top * m * m
 
 
+def stick_motion(ax, maximum, fn=False):
+    """Both sticks -> (pointer dx, pointer dy, wheel vertical, wheel horizontal),
+    speeds per 10 ms tick. Either stick moves the pointer (the left stick gives
+    no signal on some units, so the right stick must work on its own).
+    While FN is held the sticks scroll instead."""
+    lx, ly = stick_speed(ax.get(ABS_X, 0), maximum), stick_speed(ax.get(ABS_Y, 0), maximum)
+    rx, ry = stick_speed(ax.get(ABS_RX, 0), maximum), stick_speed(ax.get(ABS_RY, 0), maximum)
+    if fn:
+        sx = (ax.get(ABS_X, 0) + ax.get(ABS_RX, 0))
+        sy = (ax.get(ABS_Y, 0) + ax.get(ABS_RY, 0))
+        sx = max(-maximum, min(maximum, sx))
+        sy = max(-maximum, min(maximum, sy))
+        return (0.0, 0.0, -stick_speed(sy, maximum, top=0.25), stick_speed(sx, maximum, top=0.25))
+    top = 16.0
+    dx = max(-top, min(top, lx + rx))
+    dy = max(-top, min(top, ly + ry))
+    return (dx, dy, 0.0, 0.0)
+
+
 class Accumulator:
     """Turns fractional per-tick movement into whole steps."""
 

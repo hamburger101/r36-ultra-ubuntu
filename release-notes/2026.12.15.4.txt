@@ -1,0 +1,5 @@
+- Right stick now moves the mouse pointer
+  (left stick still being investigated)
+- FN + stick scrolls
+- On-screen keyboard (Y) opens small at
+  the bottom instead of full screen

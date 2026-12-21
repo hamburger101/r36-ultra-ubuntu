@@ -1,0 +1,37 @@
+#!/usr/bin/python3
+"""Add the R36 window rules to Openbox config files (idempotent).
+Normal windows open maximised (720x720 screen); the on-screen keyboard
+(onboard) is excluded: small, at the bottom, above other windows, never
+takes focus. Usage: r36-openbox-rules FILE..."""
+import re
+import sys
+
+MARK = "<!-- r36 rules -->"
+RULES = MARK + """
+  <application type="normal"><maximized>yes</maximized></application>
+  <application class="Onboard"><maximized>no</maximized><decor>no</decor><focus>no</focus>
+    <layer>above</layer><skip_taskbar>yes</skip_taskbar><skip_pager>yes</skip_pager>
+    <position force="yes"><x>0</x><y>424</y></position><size><width>720</width><height>250</height></size>
+  </application>
+  <application name="onboard"><maximized>no</maximized><decor>no</decor><focus>no</focus>
+    <layer>above</layer><skip_taskbar>yes</skip_taskbar><skip_pager>yes</skip_pager>
+    <position force="yes"><x>0</x><y>424</y></position><size><width>720</width><height>250</height></size>
+  </application>
+"""
+
+for path in sys.argv[1:]:
+    try:
+        s = open(path, encoding="utf-8").read()
+    except OSError as e:
+        print(f"skip {path}: {e}")
+        continue
+    if MARK in s:
+        continue
+    # drop the older single rule, then insert ours just before </applications>
+    s = s.replace('  <application type="normal"><maximized>yes</maximized></application>\n', "")
+    s, n = re.subn(r"</applications>", RULES + "</applications>", s, count=1)
+    if n != 1:
+        print(f"ERROR: no </applications> in {path}")
+        sys.exit(1)
+    open(path, "w", encoding="utf-8").write(s)
+    print(f"updated {path}")

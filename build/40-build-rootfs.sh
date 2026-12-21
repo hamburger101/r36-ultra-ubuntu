@@ -98,10 +98,12 @@ if [[ $DESKTOP == 1 ]]; then
   chroot "$RF" passwd -l r36 >/dev/null          # no password login; sudo needs none
   echo "   user r36, groups: $(chroot "$RF" id -nG r36)"
   rsync -rlt --chmod=D755,F644 "$PROJ/rootfs/desktop-home/" "$RF/home/r36/"
-  # Openbox: normal windows open maximised (720 x 720 screen), larger title font
-  sed -i 's#</applications>#  <application type="normal"><maximized>yes</maximized></application>\n</applications>#; s#<size>[89]</size>#<size>11</size>#g' \
-    "$RF/etc/xdg/openbox/rc.xml"
-  grep -q '<maximized>yes</maximized></application>' "$RF/etc/xdg/openbox/rc.xml" || { echo "ERROR: openbox rule not added"; exit 1; }
+  # Openbox: normal windows open maximised (720 x 720 screen), the on-screen
+  # keyboard stays small at the bottom; larger title font
+  sed -i 's#<size>[89]</size>#<size>11</size>#g' "$RF/etc/xdg/openbox/rc.xml"
+  chmod 755 "$RF/usr/local/sbin/r36-openbox-rules"
+  python3 "$RF/usr/local/sbin/r36-openbox-rules" "$RF/etc/xdg/openbox/rc.xml"
+  grep -q 'class="Onboard"' "$RF/etc/xdg/openbox/rc.xml" || { echo "ERROR: openbox rules not added"; exit 1; }
   install -d "$RF/home/r36/.config/openbox"
   cp "$RF/etc/xdg/openbox/rc.xml" "$RF/home/r36/.config/openbox/rc.xml"
   cp "$RF/etc/xdg/openbox/rc.xml" "$RF/home/r36/.config/openbox/lxqt-rc.xml"

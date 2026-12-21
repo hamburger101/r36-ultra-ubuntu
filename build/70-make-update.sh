@@ -31,6 +31,7 @@ grep -vE '^\s*(#|$)' "$PROJ/rootfs/packages-bringup.list" > "$ST/packages.txt"
 mkdir -p "$ST/desktop/files"
 rsync -rlt --chmod=D755,F644 "$PROJ/rootfs/desktop-overlay/" "$ST/desktop/files/"
 chmod 755 "$ST/desktop/files/usr/local/bin/"*
+chmod 755 "$ST/desktop/files/usr/local/sbin/"*
 chmod 440 "$ST/desktop/files/etc/sudoers.d/r36"
 grep -vE '^\s*(#|$)' "$PROJ/rootfs/packages-desktop.list" > "$ST/desktop/packages.txt"
 echo r36-menu.service > "$ST/console-services.txt"

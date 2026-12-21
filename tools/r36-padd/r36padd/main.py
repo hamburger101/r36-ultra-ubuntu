@@ -125,7 +125,7 @@ class Pad:
                 self.onboard.terminate()
                 self.onboard = None
                 return
-            cmd = ["onboard", "-s", "720x250", "-x", "0", "-y", "430"]
+            cmd = ["onboard", "-s", "720x250", "-x", "0", "-y", "424"]
         else:
             cmd = PROGRAMS[name]
         try:
@@ -156,10 +156,11 @@ class Pad:
     def move(self):
         if self.map.mode != M.DESKTOP:
             return
-        dx = self.acc["x"].step(M.stick_speed(self.ax[M.ABS_X], self.amax))
-        dy = self.acc["y"].step(M.stick_speed(self.ax[M.ABS_Y], self.amax))
-        wv = self.acc["w"].step(-M.stick_speed(self.ax[M.ABS_RY], self.amax, top=0.25))
-        wh = self.acc["h"].step(M.stick_speed(self.ax[M.ABS_RX], self.amax, top=0.25))
+        sdx, sdy, swv, swh = M.stick_motion(self.ax, self.amax, self.map.fn)
+        dx = self.acc["x"].step(sdx)
+        dy = self.acc["y"].step(sdy)
+        wv = self.acc["w"].step(swv)
+        wh = self.acc["h"].step(swh)
         wrote = False
         for code, v in ((ecodes.REL_X, dx), (ecodes.REL_Y, dy), (ecodes.REL_WHEEL, wv),
                         (ecodes.REL_HWHEEL, wh)):

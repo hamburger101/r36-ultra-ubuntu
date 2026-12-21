@@ -62,6 +62,12 @@ if [[ -d $S/files ]]; then
   if [[ $DESKTOP == 1 && -d $S/desktop/files ]]; then
     cp -a "$S/desktop/files/." /
     chmod 440 /etc/sudoers.d/r36
+    if [[ -f /usr/local/sbin/r36-openbox-rules ]]; then
+      chmod 755 /usr/local/sbin/r36-openbox-rules
+      /usr/local/sbin/r36-openbox-rules /etc/xdg/openbox/rc.xml \
+        /home/r36/.config/openbox/rc.xml /home/r36/.config/openbox/lxqt-rc.xml
+      chown r36:r36 /home/r36/.config/openbox/*.xml 2>/dev/null || true
+    fi
   fi
 fi
 

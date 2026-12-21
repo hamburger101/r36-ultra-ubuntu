@@ -104,3 +104,26 @@ def test_sdl_guid_layouts():
     g = M.sdl_guid(0x19, 0, 0, 0, "R36 Ultra Gamepad")
     assert g == "19000000" + b"R36 Ultra Ga".hex() and len(g) == 32
     assert M.sdl_mapping(g).startswith(g + ",R36 Ultra Gamepad,a:b0,b:b1,")
+
+
+def test_right_stick_alone_moves_pointer():
+    # the left stick gives no signal on some units: the right stick must work alone
+    dx, dy, wv, wh = M.stick_motion({M.ABS_RX: 1800, M.ABS_RY: -1800}, 1800)
+    assert dx > 10 and dy < -10 and wv == 0 and wh == 0
+
+
+def test_left_stick_moves_pointer_and_rest_is_still():
+    assert M.stick_motion({M.ABS_X: -1800}, 1800)[0] < -10
+    assert M.stick_motion({M.ABS_X: 50, M.ABS_Y: -50, M.ABS_RX: 40, M.ABS_RY: 0}, 1800) == (0.0, 0.0, 0.0, 0.0)
+
+
+def test_fn_plus_stick_scrolls_instead_of_moving():
+    dx, dy, wv, wh = M.stick_motion({M.ABS_RY: -1800}, 1800, fn=True)
+    assert dx == 0 and dy == 0 and wv > 0          # push up = scroll up
+    dx, dy, wv, wh = M.stick_motion({M.ABS_RX: 1800}, 1800, fn=True)
+    assert wh > 0 and wv == 0
+
+
+def test_both_sticks_together_are_capped():
+    dx, dy, _, _ = M.stick_motion({M.ABS_X: 1800, M.ABS_RX: 1800}, 1800)
+    assert dx == 16.0
