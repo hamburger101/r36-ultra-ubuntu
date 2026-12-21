@@ -1,0 +1,10 @@
+#!/bin/sh
+# Battery text for the taskbar (lxqt-panel "customcommand" plugin, every 30 s):
+# "73%", or "73%+" while charging. Prints nothing when there is no battery.
+for p in /sys/class/power_supply/*; do
+  [ "$(cat "$p/type" 2>/dev/null)" = Battery ] || continue
+  c=$(cat "$p/capacity" 2>/dev/null) || continue
+  case $(cat "$p/status" 2>/dev/null) in Charging|Full) c="$c%+" ;; *) c="$c%" ;; esac
+  echo "$c"
+  exit 0
+done

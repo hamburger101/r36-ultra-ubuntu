@@ -1,0 +1,7 @@
+- Charging works again while the handheld
+  is on (USB-C 5 V only turns on for a
+  USB dongle, not for the charger)
+- Battery % next to the taskbar clock
+  (+ while charging)
+- Start-up log records battery/charger
+  state for diagnosis

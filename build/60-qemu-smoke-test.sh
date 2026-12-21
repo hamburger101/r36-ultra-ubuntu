@@ -133,6 +133,7 @@ if [[ ${DESKTOP:-0} == 1 ]]; then
   timeout 30 "${SSH[@]}" "PYTHONPATH=/opt/r36 python3 -c 'from r36menu import clock; clock.set_clock_24h(False)'" || true
   sleep 8; shot desktop-emulator-5-clock-12h
   check "desktop: eject command present (USB eject)" "command -v eject"
+  check "desktop: battery % added to the taskbar" "grep -c '^plugins=.*battery,worldclock' /home/r36/.config/lxqt/panel.conf && grep -x 'command=r36-battery-text' /home/r36/.config/lxqt/panel.conf && test -x /usr/local/bin/r36-battery-text && stat -c %U /home/r36/.config/lxqt/panel.conf | grep -x r36"
   check "desktop: 12-hour clock saved, panel still running" "grep -x 'customFormat=h:mm AP' /home/r36/.config/lxqt/panel.conf && stat -c %U /home/r36/.config/lxqt/panel.conf | grep -x r36 && pgrep -u r36 -x lxqt-panel"
 fi
 kill $HPID 2>/dev/null || true

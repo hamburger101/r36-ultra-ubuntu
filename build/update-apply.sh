@@ -73,6 +73,12 @@ if [[ -d $S/files ]]; then
         /home/r36/.config/retroarch/autoconfig/udev
       install -m 644 -o r36 -g r36 "$S"/desktop/retroarch-autoconfig/*.cfg /home/r36/.config/retroarch/autoconfig/udev/
     fi
+    P=/home/r36/.config/lxqt/panel.conf      # battery % next to the clock (2026.12.15.13)
+    if [[ -f $P ]] && ! grep -q '^\[battery\]' "$P"; then
+      sed -i 's/^\(plugins=.*\)worldclock/\1battery,worldclock/' "$P"
+      printf '\n[battery]\ntype=customcommand\ncommand=r36-battery-text\nrepeat=true\nrepeatTimer=30\n' >> "$P"
+      chown r36:r36 "$P"
+    fi
   fi
 fi
 

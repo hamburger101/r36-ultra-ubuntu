@@ -15,6 +15,8 @@ f="$d/boot-$(date +%Y%m%d-%H%M%S).txt"
   echo "== sound";      cat /proc/asound/cards
   echo "== sdio";       for s in /sys/bus/sdio/devices/*; do [ -e "$s" ] && echo "$s $(cat $s/vendor $s/device 2>/dev/null | tr '\n' ' ')"; done
   echo "== net";        ip -br link
+  echo "== power";      for p in /sys/class/power_supply/*; do echo "-- $p"; cat "$p/uevent"; done
+  echo "== regulators"; cat /sys/kernel/debug/regulator/regulator_summary 2>/dev/null | grep -i -E "otg|boost|host|midu|regulator "
   echo "== modules";    lsmod
   echo "== dmesg";      dmesg
   echo "== journal";    journalctl -b --no-pager | tail -n 1500
