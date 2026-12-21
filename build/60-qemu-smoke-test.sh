@@ -62,7 +62,7 @@ if [[ $DESKTOP == 1 ]]; then
   check "desktop: PipeWire sound server (starts on first use)" "runuser -u r36 -- env XDG_RUNTIME_DIR=/run/user/1000 pw-cli info 0 | head -3 && sleep 3 && pgrep -u r36 -x wireplumber"
   check "desktop: user message bus + PolicyKit" "test -S /run/user/1000/bus && echo user-bus && systemctl is-active polkit"
   check "desktop: file manager may mount USB sticks (PolicyKit says yes)" "pkcheck --action-id org.freedesktop.udisks2.filesystem-mount --process \$(pgrep -u r36 -x lxqt-panel) && echo allowed"
-  check "desktop: no on-screen keyboard / runner at start (memory)" "! pgrep -u r36 -x onboard && ! pgrep -u r36 -x lxqt-runner"
+  check "desktop: no on-screen keyboard / runner at start (memory)" "! pgrep -u r36 -x xvkbd && ! pgrep -u r36 -x lxqt-runner"
   check "desktop: console menu NOT running" "! systemctl is-active r36-menu"
   check "desktop: earlyoom running"     "systemctl is-active earlyoom"
   check "desktop: sudo works for r36 without password" "runuser -u r36 -- sudo -n true && echo yes"
@@ -123,11 +123,11 @@ check "signed update is found"     "R36_UPDATE_BASE_URL=http://10.0.2.2:8099/upd
 check "signed update installs"     "R36_UPDATE_BASE_URL=http://10.0.2.2:8099/upd r36-update install && grep -x VERSION=$TESTVER /etc/r36-release && grep -x installed-by-$TESTVER /etc/r36/test-marker && systemctl is-active r36-hotkeyd && test -f /opt/r36/r36padd/main.py && if id r36 >/dev/null 2>&1; then ! systemctl is-enabled r36-menu && test -f /usr/local/bin/r36-padd; else systemctl is-enabled r36-menu; fi"
 check "same update not offered twice" "R36_UPDATE_BASE_URL=http://10.0.2.2:8099/upd r36-update check | grep 'up to date'"
 if [[ ${DESKTOP:-0} == 1 ]]; then
-  check "desktop: update added the window rules (keyboard not full screen)" "grep -c 'class=\"Onboard\"' /etc/xdg/openbox/rc.xml /home/r36/.config/openbox/lxqt-rc.xml && stat -c %U /home/r36/.config/openbox/lxqt-rc.xml | grep -x r36"
-  timeout 60 "${SSH[@]}" "pkill -x pcmanfm-qt; timeout 15 $U openbox --reconfigure </dev/null >/dev/null 2>&1; sleep 2; cd /tmp; nohup setsid $U onboard -s 720x250 -x 0 -y 424 >/dev/null 2>&1 < /dev/null &" || echo "   (keyboard start command timed out)"
+  check "desktop: update added the window rules (keyboard not full screen)" "grep -c 'class=\"XVkbd\"' /etc/xdg/openbox/rc.xml /home/r36/.config/openbox/lxqt-rc.xml && stat -c %U /home/r36/.config/openbox/lxqt-rc.xml | grep -x r36"
+  timeout 60 "${SSH[@]}" "pkill -x pcmanfm-qt; timeout 15 $U openbox --reconfigure </dev/null >/dev/null 2>&1; sleep 2; cd /tmp; nohup setsid $U xvkbd -xtest -compact -no-keypad -geometry 720x250+0+424 >/dev/null 2>&1 < /dev/null &" || echo "   (keyboard start command timed out)"
   sleep 20; shot desktop-emulator-4-keyboard
-  check "desktop: on-screen keyboard window opened" "pgrep -u r36 -x onboard || pgrep -u r36 -f bin/onboard"
-  timeout 30 "${SSH[@]}" "pkill -u r36 -f bin/onboard" || true
+  check "desktop: on-screen keyboard window opened" "pgrep -u r36 -x xvkbd"
+  timeout 30 "${SSH[@]}" "pkill -u r36 -x xvkbd" || true
 fi
 kill $HPID 2>/dev/null || true
 if [[ ${CHECK_GITHUB:-0} == 1 ]]; then

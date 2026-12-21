@@ -57,7 +57,7 @@ gvfs-daemons
 exfatprogs
 ntfs-3g
 # On-screen keyboard (Y button)
-onboard
+xvkbd
 # Games
 retroarch
 # Low-memory guard

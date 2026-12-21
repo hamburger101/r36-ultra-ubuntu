@@ -95,7 +95,6 @@ class Pad:
         self.auto_game = False
         self.dev = self.power = None
         self.onboard = None
-        self.onboard_t = 0.0
         # shortcut: left stick ignored (on the tested unit it sends random X values), add M.ABS_X/Y back once it is fixed
         self.ax = {c: 0 for c in (M.ABS_RX, M.ABS_RY)}
         self.amax = 1800
@@ -124,14 +123,11 @@ class Pad:
     def run_program(self, name):
         if name == "keyboard":                       # Y: on-screen keyboard on / off
             if self.onboard and self.onboard.poll() is None:
-                if time.monotonic() - self.onboard_t < 15:   # ~10 s to appear: a 2nd Y must not cancel it
-                    return
                 self.onboard.terminate()
                 self.onboard = None
                 return
-            notify("Opening keyboard... (takes about 10 seconds)")
-            self.onboard_t = time.monotonic()
-            cmd = ["onboard", "-s", "720x250", "-x", "0", "-y", "424"]
+            # xvkbd: opens in well under a second, ~7 MB only while open (onboard took ~5-10 s)
+            cmd = ["xvkbd", "-xtest", "-compact", "-no-keypad", "-geometry", "720x250+0+424"]
         else:
             cmd = PROGRAMS[name]
         try:

@@ -1,0 +1,3 @@
+- New on-screen keyboard (Y): opens
+  instantly instead of after 5-10 s and
+  uses memory only while it is open

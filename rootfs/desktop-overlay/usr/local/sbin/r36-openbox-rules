@@ -1,13 +1,13 @@
 #!/usr/bin/python3
 """Add the R36 window rules to Openbox config files (idempotent).
 Normal windows open maximised (720x720 screen); the on-screen keyboard
-(onboard) is excluded: small, at the bottom, above other windows, never
+(xvkbd) is excluded: small, at the bottom, above other windows, never
 takes focus. Usage: r36-openbox-rules FILE..."""
 import re
 import sys
 
-MARK = "<!-- r36 rules -->"
-RULES = MARK + """
+OLD_MARK = "<!-- r36 rules -->"
+OLD_RULES = OLD_MARK + """
   <application type="normal"><maximized>yes</maximized></application>
   <application class="Onboard"><maximized>no</maximized><decor>no</decor><focus>no</focus>
     <layer>above</layer><skip_taskbar>yes</skip_taskbar><skip_pager>yes</skip_pager>
@@ -16,6 +16,14 @@ RULES = MARK + """
   <application name="onboard"><maximized>no</maximized><decor>no</decor><focus>no</focus>
     <layer>above</layer><skip_taskbar>yes</skip_taskbar><skip_pager>yes</skip_pager>
     <position force="yes"><x>0</x><y>424</y></position><size><width>720</width><height>250</height></size>
+  </application>
+"""
+MARK = "<!-- r36 rules 2 -->"
+RULES = MARK + """
+  <application type="normal"><maximized>yes</maximized></application>
+  <application class="XVkbd"><maximized>no</maximized><decor>no</decor><focus>no</focus>
+    <layer>above</layer><skip_taskbar>yes</skip_taskbar><skip_pager>yes</skip_pager>
+    <position force="yes"><x>0</x><y>424</y></position>
   </application>
 """
 
@@ -27,7 +35,8 @@ for path in sys.argv[1:]:
         continue
     if MARK in s:
         continue
-    # drop the older single rule, then insert ours just before </applications>
+    # drop older versions of our rules, then insert ours just before </applications>
+    s = s.replace(OLD_RULES, "")
     s = s.replace('  <application type="normal"><maximized>yes</maximized></application>\n', "")
     s, n = re.subn(r"</applications>", RULES + "</applications>", s, count=1)
     if n != 1:
