@@ -169,10 +169,11 @@
 		};
 	};
 
-	/* R36U: vibration motor on GPIO3_A6 (stock "rumble-gpio", active high) */
+	/* R36U: vibration motor on GPIO3_A6, ACTIVE LOW as in the stock card's DTB
+	 * (gamepad "motor-gpio" = <gpio3 6 GPIO_ACTIVE_LOW>); high never vibrated. */
 	vibrator {
 		compatible = "gpio-vibrator";
-		enable-gpios = <&gpio3 RK_PA6 GPIO_ACTIVE_HIGH>;
+		enable-gpios = <&gpio3 RK_PA6 GPIO_ACTIVE_LOW>;
 		pinctrl-0 = <&rumble_pin>;
 		pinctrl-names = "default";
 	};

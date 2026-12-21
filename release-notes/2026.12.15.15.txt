@@ -1,0 +1,6 @@
+- Vibration works (motor pin is active-low,
+  as on the original card)
+- Updates wait for internet time before
+  Ubuntu downloads (clock was behind)
+- Removed Copy original system data (the
+  R36 Ultra has no internal memory chip)

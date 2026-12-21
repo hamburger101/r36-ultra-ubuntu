@@ -6,6 +6,7 @@
 if [ -f /boot/firmware/boot.ini.normal ]; then
   mv -f /boot/firmware/boot.ini.normal /boot/firmware/boot.ini && sync
 fi
+rm -f /boot/firmware/emmc-start-32m.bin     # that copy read this card (no eMMC on the R36 Ultra)
 d=/boot/firmware/r36-logs
 mkdir -p "$d" || exit 0
 f="$d/boot-$(date +%Y%m%d-%H%M%S).txt"

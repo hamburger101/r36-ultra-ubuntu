@@ -6,7 +6,6 @@ import datetime
 import glob
 import json
 import os
-import shutil
 import subprocess
 import sys
 import textwrap
@@ -21,8 +20,6 @@ CONTROL_DEFAULTS = {"pointer_speed": 50, "deadzone": 12}
 RETROARCH_CFG = "/home/r36/.config/retroarch/retroarch.cfg"
 
 SELFTEST_DONE = "/var/lib/r36/selftest-done"
-BOOT = "/boot/firmware"
-COPY_INI = "/usr/share/r36/boot-emmc-copy.ini"
 A, B, LEFT, RIGHT = ui.A, ui.B, ui.LEFT, ui.RIGHT
 
 
@@ -86,11 +83,10 @@ class Menu:
             state, conn, ip = net.wifi_status()
             items = ["Wi-Fi", "Bluetooth", "Sound", "Display", "Controls", "Date & time",
                      "Updates" + ("   ** NEW VERSION **" if new else ""),
-                     "Controller test", "Hardware self-test", "System information",
-                     "Copy original system data", "Restart / Power off"]
+                     "Controller test", "Hardware self-test", "System information", "Restart / Power off"]
             actions = [self.wifi, self.bluetooth, self.sound, self.display, self.controls, self.date_time,
                        self.updates,
-                       self.controller_test, self.selftest, self.sysinfo, self.copy_original, self.power]
+                       self.controller_test, self.selftest, self.sysinfo, self.power]
             if DESKTOP:              # the self-test needs the whole screen: console image only
                 del items[8], actions[8]
             header = [f"R36 Ultra Ubuntu {update.current_version()}",
@@ -573,30 +569,6 @@ class Menu:
                  "Address:  " + (", ".join(ips[:2]) or "-"), "",
                  "SSH (key only): root@<address>"]
         self.ui.message("SYSTEM INFORMATION", lines)
-
-    def copy_original(self):
-        """Arm the one-time boot script that copies the original system's device tree
-        from the internal eMMC to BOOT (U-Boot only reads the eMMC; Linux cannot see it)."""
-        if os.path.exists(BOOT + "/emmc-start-32m.bin"):
-            self.ui.message("COPY ORIGINAL SYSTEM DATA", [
-                "Already copied to the card.", "",
-                "Shut down, put the card in the PC", "and tell Claude."])
-            return
-        if not self.ui.confirm("COPY ORIGINAL SYSTEM DATA", [
-                "On the next start-up, before Ubuntu,", "the handheld copies the original",
-                "system's wiring map (device tree)", "from its internal memory to this card.", "",
-                "The internal memory is only READ.", "Start-up takes about 1 minute longer.",
-                "It happens once, then starts normally."], yes="A = copy and restart", no="B = cancel"):
-            return
-        st = os.statvfs(BOOT)
-        if st.f_bavail * st.f_frsize < 64 * 1024 * 1024:
-            self.ui.message("COPY ORIGINAL SYSTEM DATA", ["Not enough free space on BOOT", "(64 MB needed)."])
-            return
-        shutil.copy(COPY_INI, BOOT + "/boot.ini.copy-tmp")
-        os.replace(BOOT + "/boot.ini", BOOT + "/boot.ini.normal")
-        os.replace(BOOT + "/boot.ini.copy-tmp", BOOT + "/boot.ini")
-        os.sync()
-        self.restart()
 
     def restart(self):
         self.ui.draw("RESTARTING", ["", "Restarting..."])

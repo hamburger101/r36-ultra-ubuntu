@@ -35,6 +35,14 @@ if [[ -s $S/packages.txt ]]; then
     # Not fatal: an apt problem (Wi-Fi, an interrupted earlier install) used to stop
     # the whole update with code 100. The rest of the update still installs.
     dpkg --configure -a || true
+    # Ubuntu rejects downloads while the clock is behind ("not valid yet"); the RK817
+    # clock can lose its time, so wait (max 90 s) for internet time if it is switched on.
+    if [[ $(timedatectl show -p NTP --value 2>/dev/null) == yes ]]; then
+      for _ in $(seq 90); do
+        [[ $(timedatectl show -p NTPSynchronized --value 2>/dev/null) == yes ]] && break
+        sleep 1
+      done
+    fi
     if ! { apt-get -o DPkg::Lock::Timeout=120 update && \
            apt-get -o DPkg::Lock::Timeout=120 install -y --no-install-recommends $missing; }; then
       say "WARNING: could not install:$missing (the next update tries again)"

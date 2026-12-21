@@ -182,17 +182,17 @@ class SelfTest:
         self.save()
 
     def rumble_probe(self):
-        """Drive the stock rumble pin (GPIO3_A6) high directly, bypassing the driver."""
+        """Drive the stock rumble pin (GPIO3_A6) low (it is active-low) directly, bypassing the driver."""
         if not hw.probe_ready():
             return
         try:
             hw.vibrator_driver(False)
             self.scr.page("VIBRATION PIN CHECK", ["", "The motor pin is switched on", "for 2 seconds now..."])
-            hw.gpio_pulse("ff270000", 6, 1, 2.0)
+            hw.gpio_pulse("ff270000", 6, 0, 2.0)
         finally:
             hw.vibrator_driver(True)
         felt = self.ask("VIBRATION PIN CHECK", ["", "Did it vibrate just now?"], timeout=20)
-        self.rep.add("vibration pin GPIO3_A6 driven high directly", Result("", "INFO", f"felt: {felt}"))
+        self.rep.add("vibration pin GPIO3_A6 driven low directly", Result("", "INFO", f"felt: {felt}"))
         self.save()
 
     def power_key(self):
