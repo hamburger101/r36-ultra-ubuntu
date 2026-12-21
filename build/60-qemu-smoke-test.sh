@@ -135,6 +135,7 @@ if [[ ${DESKTOP:-0} == 1 ]]; then
   sleep 8; shot desktop-emulator-5-clock-12h
   check "desktop: eject command present (USB eject)" "command -v eject"
   check "desktop: archive tools present (Extract here)" "command -v lxqt-archiver && command -v unzip && command -v 7z"
+  check "desktop: Extract here works (on its own Xvfb: the emulated GPU can freeze Xorg)" "rm -rf /home/r36/zt; runuser -u r36 -- sh -c 'mkdir -p /home/r36/zt && cd /home/r36/zt && echo hi > hello.txt && zip -q test.zip hello.txt && rm hello.txt'; cd /tmp; DEBIAN_FRONTEND=noninteractive apt-get install -y -q --no-install-recommends xvfb >/dev/null 2>&1; runuser -u r36 -- sh -c 'Xvfb :5 -screen 0 720x720x24 >/dev/null 2>&1 &'; sleep 8; runuser -u r36 -- env DISPLAY=:5 timeout 150 lxqt-archiver --extract-here file:///home/r36/zt/test.zip; echo rc=\$?; pkill -x Xvfb; ls -la /home/r36/zt; test -f /home/r36/zt/hello.txt"
   check "desktop: battery % added to the taskbar" "grep -c '^plugins=.*battery,worldclock' /home/r36/.config/lxqt/panel.conf && grep -x 'command=r36-battery-text' /home/r36/.config/lxqt/panel.conf && test -x /usr/local/bin/r36-battery-text && stat -c %U /home/r36/.config/lxqt/panel.conf | grep -x r36"
   check "desktop: 12-hour clock saved, panel still running" "grep -x 'customFormat=h:mm AP' /home/r36/.config/lxqt/panel.conf && stat -c %U /home/r36/.config/lxqt/panel.conf | grep -x r36 && pgrep -u r36 -x lxqt-panel"
 fi
@@ -146,6 +147,10 @@ echo "== memory in the emulator (NOT the real device; real numbers come from the
 "${SSH[@]}" "free -m" | sed 's/^/   /'
 "${SSH[@]}" "journalctl -u r36-menu -u r36-hotkeyd --no-pager | tail -8" | sed 's/^/   | /'
 
+if [[ ${HOLD:-0} == 1 ]]; then   # keep the emulator running for manual checks until $Q/hold is removed
+  touch "$Q/hold"; echo "== HOLDING (ssh port $PORT); rm $Q/hold to finish"
+  while [[ -f $Q/hold ]] && kill -0 $QPID 2>/dev/null; do sleep 5; done
+fi
 echo "== shutting down"
 "${SSH[@]}" "systemctl poweroff" || true
 for i in $(seq 1 60); do kill -0 $QPID 2>/dev/null || break; sleep 2; done
