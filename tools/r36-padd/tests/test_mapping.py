@@ -127,3 +127,8 @@ def test_fn_plus_stick_scrolls_instead_of_moving():
 def test_both_sticks_together_are_capped():
     dx, dy, _, _ = M.stick_motion({M.ABS_X: 1800, M.ABS_RX: 1800}, 1800)
     assert dx == M.TOP
+
+
+def test_keyboard_dpad_steps_cover_all_four_directions():
+    assert set(M.KEYBOARD_STEP) == {M.BTN_DPAD_UP, M.BTN_DPAD_DOWN, M.BTN_DPAD_LEFT, M.BTN_DPAD_RIGHT}
+    assert M.KEYBOARD_STEP[M.BTN_DPAD_LEFT] == tuple(-v for v in M.KEYBOARD_STEP[M.BTN_DPAD_RIGHT])

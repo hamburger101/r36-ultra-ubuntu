@@ -40,7 +40,6 @@ r36-hotkeyd.service
 r36-update-check.timer
 r36-growroot.service
 r36-bootlog.timer
-r36-usb-gadget.service
 NetworkManager.service
 systemd-timesyncd.service
 EOF

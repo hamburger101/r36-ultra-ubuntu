@@ -645,7 +645,14 @@
 	};
 };
 
+/*
+ * R36U: the USB-C port is host-only (USB drives, Wi-Fi dongles via an OTG
+ * adapter). In "otg" mode nothing ever switched it to host, and binding the
+ * USB network gadget hung the controller ("dwc2_core_reset: HANG!", seen on
+ * the handheld 2026-12-26), so no USB device was ever detected.
+ */
 &usb20_otg {
+	dr_mode = "host";
 	/delete-property/ usb-role-switch;
 	/delete-property/ role-switch-default-mode;
 	vbus-supply = <&vcc_host>;

@@ -120,7 +120,7 @@ fi
 
 echo "== services"
 systemctl --root="$RF" enable r36-menu.service r36-hotkeyd.service r36-update-check.timer r36-growroot.service \
-  r36-bootlog.timer r36-usb-gadget.service systemd-networkd.service systemd-resolved.service ssh.service \
+  r36-bootlog.timer systemd-networkd.service systemd-resolved.service ssh.service \
   NetworkManager.service systemd-timesyncd.service >/dev/null 2>&1 || true
 # nothing waits for the network at start-up (faster boot; the menu copes)
 systemctl --root="$RF" disable NetworkManager-wait-online.service systemd-networkd-wait-online.service >/dev/null 2>&1 || true
@@ -138,7 +138,7 @@ else
   MENU_UNITS="r36-menu.service"
 fi
 for u in $MENU_UNITS r36-hotkeyd.service r36-update-check.timer r36-growroot.service r36-bootlog.timer \
-         r36-usb-gadget.service ssh.service NetworkManager.service systemd-timesyncd.service; do
+         ssh.service NetworkManager.service systemd-timesyncd.service; do
   if systemctl --root="$RF" is-enabled "$u" >/dev/null 2>&1; then echo "   enabled: $u"; else echo "ERROR: $u not enabled"; exit 1; fi
 done
 echo "== apt must never install Ubuntu's generic kernels (they cannot boot the R36 Ultra)"

@@ -40,6 +40,10 @@ HOLD = {
     BTN_TR2: KEY_TAB,
     BTN_THUMBR: KEY_LEFTCTRL,
 }
+# while the on-screen keyboard is open the D-pad jumps the pointer one key (px)
+KEYBOARD_STEP = {BTN_DPAD_UP: (0, -50), BTN_DPAD_DOWN: (0, 50),
+                 BTN_DPAD_LEFT: (-48, 0), BTN_DPAD_RIGHT: (48, 0)}
+KEYBOARD_FIRST_KEY = (95, 499)   # screen position of "Q" on the keyboard at the bottom
 # plain button -> key combination tapped once on press
 TAP = {
     BTN_SELECT: (KEY_LEFTALT, KEY_F1),                 # LXQt main menu

@@ -1,0 +1,6 @@
+- USB-C port fixed: USB drives and dongles
+  are detected (it was stuck as a PC
+  connection and locked up)
+- D-pad moves key by key on the
+  on-screen keyboard, A types the key
+- Pointer without acceleration (even speed)

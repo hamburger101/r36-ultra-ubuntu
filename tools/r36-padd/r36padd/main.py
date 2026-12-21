@@ -139,6 +139,8 @@ class Pad:
             p = subprocess.Popen(cmd, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
             if name == "keyboard":
                 self.onboard = p
+                self.jump(-4000, -4000)                 # top-left corner, then onto "Q"
+                self.jump(*M.KEYBOARD_FIRST_KEY)
         except OSError:
             pass
 
@@ -159,6 +161,20 @@ class Pad:
                 if not quiet:
                     notify("Game mode: games get the real gamepad. FN + SELECT goes back."
                            if a[1] == M.GAME else "Desktop mode: sticks and buttons drive the desktop.")
+
+    def jump(self, dx, dy):
+        self.mouse.write(ecodes.EV_REL, ecodes.REL_X, dx)
+        self.mouse.write(ecodes.EV_REL, ecodes.REL_Y, dy)
+        self.mouse.syn()
+
+    def keyboard_nav(self, ev):
+        """D-pad moves between on-screen keyboard keys while it is open."""
+        if (self.map.mode != M.DESKTOP or self.map.fn or ev.code not in M.KEYBOARD_STEP
+                or ev.code in self.map.down or not (self.onboard and self.onboard.poll() is None)):
+            return False
+        if ev.value == 1:
+            self.jump(*M.KEYBOARD_STEP[ev.code])
+        return True
 
     def move(self):
         if self.map.mode != M.DESKTOP:
@@ -206,6 +222,8 @@ class Pad:
                     for ev in dev.read():
                         if ev.type == ecodes.EV_KEY:
                             if dev is self.power and ev.code != ecodes.KEY_POWER:
+                                continue
+                            if dev is self.dev and self.keyboard_nav(ev):
                                 continue
                             self.emit(self.map.key(ev.code, ev.value))
                         elif ev.type == ecodes.EV_ABS and dev is self.dev and ev.code in self.ax:

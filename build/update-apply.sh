@@ -85,6 +85,8 @@ fi
 if [[ $DESKTOP == 0 && -s $S/console-services.txt ]]; then
   systemctl enable $(grep -vE '^\s*(#|$)' "$S/console-services.txt") 2>&1 | grep -v '^Created symlink' || true
 fi
+# USB-C is host-only since 2026.12.15.9; the network gadget would hang the port
+systemctl disable r36-usb-gadget.service 2>/dev/null || true
 systemctl try-restart r36-hotkeyd.service || true
 sync
 say "done"
