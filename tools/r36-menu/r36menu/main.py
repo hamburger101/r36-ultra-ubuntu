@@ -2,7 +2,9 @@
 
 D-pad or left stick = move, A = choose, B = back, POWER = power menu.
 """
+import datetime
 import glob
+import json
 import os
 import subprocess
 import sys
@@ -11,7 +13,11 @@ import time
 
 from r36selftest import hw
 
-from . import audio, net, ui, update
+from . import audio, clock, net, ui, update
+
+CONTROLS = "/etc/r36/controls.json"     # read by r36-padd (desktop pointer)
+CONTROL_DEFAULTS = {"pointer_speed": 50, "deadzone": 12}
+RETROARCH_CFG = "/home/r36/.config/retroarch/retroarch.cfg"
 
 SELFTEST_DONE = "/var/lib/r36/selftest-done"
 A, B, LEFT, RIGHT = ui.A, ui.B, ui.LEFT, ui.RIGHT
@@ -75,13 +81,14 @@ class Menu:
             upd = hw.read("/run/r36-update/status.json")
             new = '"available": true' in upd
             state, conn, ip = net.wifi_status()
-            items = ["Wi-Fi", "Bluetooth", "Sound", "Display",
+            items = ["Wi-Fi", "Bluetooth", "Sound", "Display", "Controls", "Date & time",
                      "Updates" + ("   ** NEW VERSION **" if new else ""),
                      "Controller test", "Hardware self-test", "System information", "Restart / Power off"]
-            actions = [self.wifi, self.bluetooth, self.sound, self.display, self.updates,
+            actions = [self.wifi, self.bluetooth, self.sound, self.display, self.controls, self.date_time,
+                       self.updates,
                        self.controller_test, self.selftest, self.sysinfo, self.power]
             if DESKTOP:              # the self-test needs the whole screen: console image only
-                del items[6], actions[6]
+                del items[8], actions[8]
             header = [f"R36 Ultra Ubuntu {update.current_version()}",
                       f"Wi-Fi: {conn or state}" + (f"  {ip}" if ip else "")]
             r = self.ui.menu("SETTINGS", items,
@@ -235,6 +242,117 @@ class Menu:
             return round(100 * cur / mx) if cur is not None else None
         self.slider("DISPLAY", "Brightness", get, lambda d: audio.change_brightness(0.05 * d),
                     "FN + VOL+/- also changes it.")
+
+    # --- controls -------------------------------------------------------
+    def controls(self):
+        try:
+            with open(CONTROLS) as f:
+                cfg = {**CONTROL_DEFAULTS, **json.load(f)}
+        except (OSError, ValueError):
+            cfg = dict(CONTROL_DEFAULTS)
+
+        def setter(key, step, lo, hi):
+            def change(d):
+                cfg[key] = max(lo, min(hi, cfg[key] + step * d))
+                os.makedirs(os.path.dirname(CONTROLS), exist_ok=True)
+                with open(CONTROLS + ".tmp", "w") as f:
+                    json.dump(cfg, f)
+                os.replace(CONTROLS + ".tmp", CONTROLS)
+                if key == "deadzone" and os.path.exists(RETROARCH_CFG):
+                    set_cfg_line(RETROARCH_CFG, "input_analog_deadzone", f"{cfg[key] / 100:.2f}")
+            return change
+        idx = 0
+        while True:
+            r = self.ui.menu("CONTROLS", [f"Pointer speed: {cfg['pointer_speed']}%",
+                                          f"Stick deadzone: {cfg['deadzone']}%", "Reset to defaults"],
+                             index=idx, header=["Pointer speed: how fast the stick moves",
+                                                "the mouse pointer on the desktop.",
+                                                "Deadzone: how far the stick must move",
+                                                "before anything happens (desktop and",
+                                                "games). Raise it if the pointer drifts."])
+            if r is None:
+                return
+            idx = r
+            if r == 0:
+                self.slider("CONTROLS", "Pointer speed", lambda: cfg["pointer_speed"],
+                            setter("pointer_speed", 5, 10, 100), "Try it on the desktop after.")
+            elif r == 1:
+                self.slider("CONTROLS", "Stick deadzone", lambda: cfg["deadzone"],
+                            setter("deadzone", 1, 0, 50), "12% is the default.")
+            else:
+                cfg.update(CONTROL_DEFAULTS)
+                setter("deadzone", 0, 0, 50)(0)
+
+    # --- date & time ----------------------------------------------------
+    def date_time(self):
+        idx = 0
+        while True:
+            tz, auto = clock.status()
+            now = datetime.datetime.now().astimezone().strftime("%a %d %b %Y  %H:%M")
+            r = self.ui.menu("DATE & TIME", [f"Time zone: {tz}",
+                                             f"Automatic time (internet): {'on' if auto else 'off'}",
+                                             "Set date and time by hand"],
+                             index=idx, header=[now])
+            if r is None:
+                return
+            idx = r
+            if r == 0:
+                self.pick_zone()
+            elif r == 1:
+                ok, out = clock.run("set-ntp", "false" if auto else "true")
+                if not ok:
+                    self.ui.message("DATE & TIME", wrap(out))
+            else:
+                self.set_time_by_hand()
+
+    def pick_zone(self):
+        groups = clock.group_zones(clock.zones())
+        regions = sorted(groups)
+        r = self.ui.menu("TIME ZONE: REGION", regions, footer="A = choose  B = back  L1/R1 = page")
+        if r is None:
+            return
+        region = regions[r]
+        name = region
+        if groups[region]:
+            places = groups[region]
+            c = self.ui.menu(f"TIME ZONE: {region.upper()}", [p.replace("_", " ") for p in places],
+                             footer="A = choose  B = back  L1/R1 = page")
+            if c is None:
+                return
+            name = f"{region}/{places[c]}"
+        ok, out = clock.run("set-timezone", name)
+        self.ui.message("DATE & TIME", [f"Time zone set to {name}." if ok else "Could not set it:", "",
+                                        *(wrap(out) if not ok else
+                                          ["The taskbar clock shows it", "after the next restart."])])
+
+    def set_time_by_hand(self):
+        n = datetime.datetime.now()
+        vals, field = [n.year, n.month, n.day, n.hour, n.minute], 0
+        self.ui.flush()
+        while True:
+            text = f"{vals[0]:04d}-{vals[1]:02d}-{vals[2]:02d}   {vals[3]:02d}:{vals[4]:02d}"
+            col = (0, 5, 8, 13, 16)[field]
+            width = 4 if field == 0 else 2
+            self.ui.draw("SET DATE & TIME", ["", "   " + text, "   " + " " * col + "^" * width, "",
+                                             f"Changing: {clock.FIELDS[field]}", "",
+                                             "This turns automatic time off."],
+                         "UP/DOWN change  LEFT/RIGHT move  A save")
+            k = self.ui.key()
+            if k == LEFT:
+                field = (field - 1) % 5
+            elif k == RIGHT:
+                field = (field + 1) % 5
+            elif k in (ui.UP, ui.DOWN):
+                vals = clock.adjust(vals, field, 1 if k == ui.UP else -1)
+            elif k == B:
+                return
+            elif k == A:
+                clock.run("set-ntp", "false")
+                ok, out = clock.run("set-time", f"{vals[0]:04d}-{vals[1]:02d}-{vals[2]:02d} "
+                                                f"{vals[3]:02d}:{vals[4]:02d}:00")
+                if not ok:
+                    self.ui.message("DATE & TIME", wrap(out))
+                return
 
     # --- updates --------------------------------------------------------
     def updates(self):
@@ -468,6 +586,15 @@ class Menu:
 
 
 DESKTOP = False
+
+
+def set_cfg_line(path, key, value):
+    """Set `key = "value"` in a RetroArch-style config file, adding the line if missing."""
+    with open(path) as f:
+        lines = [ln for ln in f.read().splitlines() if not ln.startswith(key + " ")]
+    lines.append(f'{key} = "{value}"')
+    with open(path, "w") as f:
+        f.write("\n".join(lines) + "\n")
 
 
 def set_process_name(name):

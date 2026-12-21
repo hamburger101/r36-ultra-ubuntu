@@ -4,6 +4,7 @@ keyboard (uinput) in desktop mode. In game mode the gamepad is released so
 games (SDL, RetroArch) and R36 Settings read it directly. Game mode switches
 on by itself while a known program runs, or by hand with FN + SELECT."""
 import glob
+import json
 import os
 import select
 import subprocess
@@ -17,6 +18,7 @@ from . import mapping as M
 # programs (process names) that read the gamepad themselves
 GAMES = {"retroarch", "r36-settings"}
 FN_FILE = "/run/r36/fn-held"           # tells r36-hotkeyd that FN is held
+CONTROLS = "/etc/r36/controls.json"     # pointer speed / deadzone, written by R36 Settings
 TICK = 0.01
 PROGRAMS = {
     "settings": ["r36-settings"],
@@ -95,6 +97,8 @@ class Pad:
         self.auto_game = False
         self.dev = self.power = None
         self.onboard = None
+        self.tuning = M.settings({})
+        self.settings_mtime = None
         self.pos = [M.SCREEN // 2, M.SCREEN // 2]     # pointer position, kept by counting our own moves
         # shortcut: left stick ignored (on the tested unit it sends random X values), add M.ABS_X/Y back once it is fixed
         self.ax = {c: 0 for c in (M.ABS_RX, M.ABS_RY)}
@@ -202,7 +206,7 @@ class Pad:
     def move(self):
         if self.map.mode != M.DESKTOP:
             return
-        sdx, sdy, swv, swh = M.stick_motion(self.ax, self.amax, self.map.fn)
+        sdx, sdy, swv, swh = M.stick_motion(self.ax, self.amax, self.map.fn, *self.tuning)
         dx = self.acc["x"].step(sdx)
         dy = self.acc["y"].step(sdy)
         wv = self.acc["w"].step(swv)
@@ -226,6 +230,17 @@ class Pad:
             self.auto_game = False
             self.emit(self.map.set_mode(M.DESKTOP), quiet=True)
 
+    def load_settings(self):
+        """Pick up pointer speed / deadzone from R36 Settings when the file changes."""
+        try:
+            mtime = os.stat(CONTROLS).st_mtime
+            if mtime != self.settings_mtime:
+                with open(CONTROLS) as f:
+                    self.tuning = M.settings(json.load(f))
+                self.settings_mtime = mtime
+        except (OSError, ValueError, AttributeError):
+            pass
+
     def run(self):
         last_check = 0.0
         while True:
@@ -238,6 +253,7 @@ class Pad:
             if now - last_check > 0.7:
                 last_check = now
                 self.check_games()
+                self.load_settings()
             fds = [self.dev.fd] + ([self.power.fd] if self.power else [])
             r, _, _ = select.select(fds, [], [], TICK)
             for fd in r:

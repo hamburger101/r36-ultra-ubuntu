@@ -183,3 +183,27 @@ def test_install_checksum_mismatch(tmp_path, monkeypatch):
     p.write_bytes(b"not the right file")
     with pytest.raises(update.UpdateError):
         update.install(good_manifest(), str(p), log=lambda s: None)
+
+
+# --- date & time / controls ---------------------------------------------------
+def test_group_zones():
+    from r36menu import clock
+    g = clock.group_zones(["Europe/London", "America/Argentina/Salta", "UTC"])
+    assert g == {"Europe": ["London"], "America": ["Argentina/Salta"], "UTC": []}
+
+
+def test_adjust_wraps_and_keeps_day_valid():
+    from r36menu import clock
+    assert clock.adjust([2026, 12, 31, 23, 59], 4, 1) == [2026, 12, 31, 23, 0]
+    assert clock.adjust([2026, 12, 31, 0, 0], 3, -1) == [2026, 12, 31, 23, 0]
+    assert clock.adjust([2026, 1, 31, 0, 0], 1, 1) == [2026, 2, 28, 0, 0]       # 31 Feb -> 28
+    assert clock.adjust([2028, 2, 29, 0, 0], 2, 1) == [2028, 2, 1, 0, 0]        # leap year wraps
+    assert clock.adjust([2024, 1, 1, 0, 0], 0, -1)[0] == 2024
+
+
+def test_set_cfg_line(tmp_path):
+    from r36menu import main
+    p = tmp_path / "retroarch.cfg"
+    p.write_text('a = "1"\ninput_analog_deadzone = "0.00"\n')
+    main.set_cfg_line(str(p), "input_analog_deadzone", "0.12")
+    assert p.read_text() == 'a = "1"\ninput_analog_deadzone = "0.12"\n'

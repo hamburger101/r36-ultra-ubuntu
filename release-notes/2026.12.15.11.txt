@@ -1,0 +1,4 @@
+- R36 Settings: new Controls page
+  (pointer speed, stick deadzone)
+- R36 Settings: new Date & time page
+  (time zone, automatic time, set by hand)

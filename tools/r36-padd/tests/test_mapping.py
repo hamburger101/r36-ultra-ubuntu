@@ -142,3 +142,16 @@ def test_taskbar_stops_step_and_stay_on_screen():
 
 def test_right_stick_doubles_as_left_stick_for_games():
     assert "leftx:a2,lefty:a3" in M.SDL_BINDINGS
+
+
+def test_settings_scale_and_clamp():
+    assert M.settings({}) == (M.TOP, 0.12)                       # defaults = the old fixed values
+    assert M.settings({"pointer_speed": 100, "deadzone": 30}) == (2 * M.TOP, 0.30)
+    assert M.settings({"pointer_speed": 999, "deadzone": -5}) == (2 * M.TOP, 0.0)
+    assert M.settings({"pointer_speed": "x"}) == (M.TOP, 0.12)
+
+
+def test_deadzone_setting_stops_small_pushes():
+    ax = {M.ABS_RX: 300}                                         # 300 / 1800 = 17 % push
+    assert M.stick_motion(ax, 1800, deadzone=0.12)[0] > 0
+    assert M.stick_motion(ax, 1800, deadzone=0.20)[0] == 0

@@ -17,6 +17,7 @@ keyboard, so no real mouse or keyboard is needed.
 | START | Enter |
 | D-pad | arrow keys (move in lists, menus and file views) |
 | SELECT | open the main menu (bottom-left) |
+| FN + X, then Controls | pointer speed and stick deadzone |
 | FN + D-pad left / right | jump onto the taskbar, then along it (A clicks) |
 | D-pad (pointer on the taskbar) | left / right = next item, up = leave the taskbar |
 | D-pad (keyboard open) | move key by key on the on-screen keyboard, A types |

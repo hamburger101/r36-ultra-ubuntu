@@ -164,20 +164,31 @@ def stick_speed(value, maximum, deadzone=0.12, top=TOP):
     return (1 if x > 0 else -1) * top * m * m
 
 
-def stick_motion(ax, maximum, fn=False):
+def settings(cfg):
+    """controls.json from R36 Settings -> (pointer top speed, deadzone), clamped to sane values."""
+    def num(key, default, lo, hi):
+        try:
+            return max(lo, min(hi, float(cfg.get(key, default))))
+        except (TypeError, ValueError):
+            return default
+    return TOP * num("pointer_speed", 50, 10, 100) / 50, num("deadzone", 12, 0, 50) / 100
+
+
+def stick_motion(ax, maximum, fn=False, top=TOP, deadzone=0.12):
     """Both sticks -> (pointer dx, pointer dy, wheel vertical, wheel horizontal),
     speeds per 10 ms tick. Either stick moves the pointer (the left stick gives
     no signal on some units, so the right stick must work on its own).
     While FN is held the sticks scroll instead."""
-    lx, ly = stick_speed(ax.get(ABS_X, 0), maximum), stick_speed(ax.get(ABS_Y, 0), maximum)
-    rx, ry = stick_speed(ax.get(ABS_RX, 0), maximum), stick_speed(ax.get(ABS_RY, 0), maximum)
+    lx, ly = (stick_speed(ax.get(ABS_X, 0), maximum, deadzone, top),
+              stick_speed(ax.get(ABS_Y, 0), maximum, deadzone, top))
+    rx, ry = (stick_speed(ax.get(ABS_RX, 0), maximum, deadzone, top),
+              stick_speed(ax.get(ABS_RY, 0), maximum, deadzone, top))
     if fn:
         sx = (ax.get(ABS_X, 0) + ax.get(ABS_RX, 0))
         sy = (ax.get(ABS_Y, 0) + ax.get(ABS_RY, 0))
         sx = max(-maximum, min(maximum, sx))
         sy = max(-maximum, min(maximum, sy))
-        return (0.0, 0.0, -stick_speed(sy, maximum, top=0.25), stick_speed(sx, maximum, top=0.25))
-    top = TOP
+        return (0.0, 0.0, -stick_speed(sy, maximum, deadzone, 0.25), stick_speed(sx, maximum, deadzone, 0.25))
     dx = max(-top, min(top, lx + rx))
     dy = max(-top, min(top, ly + ry))
     return (dx, dy, 0.0, 0.0)
