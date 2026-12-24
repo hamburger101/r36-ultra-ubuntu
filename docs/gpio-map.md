@@ -112,8 +112,22 @@ Stick mux, read on SARADC channel 1 while driving GPIO2 lines directly
 | 1 | 0 | 0 always | left stick input, **not responding** |
 
 Holding the left stick up or right changed **no** SARADC channel (0-5) at any mux
-setting. Software can't see the left stick at all. That points to the stick itself:
-it may be unpowered, disconnected or faulty. The open check is whether the left
-stick works in the handheld's original system.
-The vibration motor did nothing with GPIO3_A6 driven high directly, so the pin or
-the motor differs from the published R36 Ultra files.
+setting.
+
+Same on the original system (2026-12-22, `tools/stock-diagnostics/stick-probe.c`,
+result in `out/stock-card/r36-sticks.txt`):
+
+- Its driver reads SARADC channel 1 through the same four B7/C0 settings, B3 low.
+- GPIO2_A0-A2 change independently of the stick switching, so they aren't mux lines.
+- At rest it reports the right stick centred (9 on a 0-18 scale) but the left stick
+  at 18 on both axes. In the left-stick phase left X/Y stayed at 18 for all 1991
+  reads; in the right-stick phase they wandered between 9 and 18.
+- Not conclusive on its own: the right stick also moved during the left-stick phase.
+- The user confirmed that the left stick doesn't move the original system's menu.
+
+Both systems fail to see a centred left stick at rest, which points to the stick, its
+cable or its board connection, not to the pin setup.
+
+Vibration: the tested unit has no working motor. On its original system the driver
+accepted rumble and drove GPIO3_A6 high three times (measured with
+`tools/stock-rumble-test`), and nothing was felt.
