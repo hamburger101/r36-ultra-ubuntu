@@ -112,15 +112,22 @@ class Menu:
         while True:
             state, conn, ip = net.wifi_status()
             header = [f"Status:  {state}", f"Network: {conn or '-'}", f"Address: {ip or '-'}"]
-            r = self.ui.menu("WI-FI", ["Find networks and connect", "Saved networks (forget)"],
+            ssh = net.ssh_on()
+            r = self.ui.menu("WI-FI", ["Find networks and connect", "Saved networks (forget)",
+                                       f"Remote login (SSH): {'on' if ssh else 'off'}"],
                              index=idx, header=header)
             if r is None:
                 return
             idx = r
             if r == 0:
                 self.wifi_connect()
-            else:
+            elif r == 1:
                 self.wifi_forget()
+            elif ssh or self.ui.confirm("REMOTE LOGIN", ["For repairs from a PC that has this", "project's key. No passwords.", "",
+                                                         "Leave it off when you don't need it."],
+                                        yes="A = turn on", no="B = cancel"):
+                self.busy("WI-FI", "Changing remote login...")
+                net.set_ssh(not ssh)
 
     def wifi_connect(self):
         if not net.wifi_device():
@@ -567,7 +574,7 @@ class Menu:
                  f"CPU temp: {int(temp) // 1000 if temp.isdigit() else '?'} C",
                  f"Uptime:   {hw.run(['uptime', '-p'])[3:]}",
                  "Address:  " + (", ".join(ips[:2]) or "-"), "",
-                 "SSH (key only): root@<address>"]
+                 f"Remote login (SSH): {'on' if net.ssh_on() else 'off'}"]
         self.ui.message("SYSTEM INFORMATION", lines)
 
     def restart(self):

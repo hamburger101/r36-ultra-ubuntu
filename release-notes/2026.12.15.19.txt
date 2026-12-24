@@ -1,0 +1,7 @@
+- The card is checked at every start
+- Battery: correct low %, gentler and
+  slower charging, off when empty (3.5 V)
+- USB Wi-Fi / Bluetooth adapter firmware
+- Remote login off (Settings > Wi-Fi)
+- Crash logs kept, Wi-Fi name hidden
+After it: charge to 100% once

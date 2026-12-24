@@ -155,3 +155,21 @@ def test_deadzone_setting_stops_small_pushes():
     ax = {M.ABS_RX: 300}                                         # 300 / 1800 = 17 % push
     assert M.stick_motion(ax, 1800, deadzone=0.12)[0] > 0
     assert M.stick_motion(ax, 1800, deadzone=0.20)[0] == 0
+
+
+def test_loop_rests_while_the_stick_is_centred():
+    from types import SimpleNamespace as NS
+    import pytest
+    pytest.importorskip("evdev")
+    from r36padd import main
+    sent = []
+    pad = main.Pad.__new__(main.Pad)
+    pad.map, pad.amax, pad.tuning, pad.pos = M.Mapper(), 1800, M.settings({}), [360, 360]
+    pad.acc = {k: M.Accumulator() for k in "xywh"}
+    pad.mouse = NS(write=lambda *a: sent.append(a), syn=lambda: None)
+    pad.ax = {M.ABS_RX: 13, M.ABS_RY: -10}              # rest values of the tested unit
+    assert pad.move() is False and not sent
+    pad.ax = {M.ABS_RX: 1800, M.ABS_RY: 0}
+    assert pad.move() is True and sent
+    pad.map.set_mode(M.GAME)
+    assert pad.move() is False

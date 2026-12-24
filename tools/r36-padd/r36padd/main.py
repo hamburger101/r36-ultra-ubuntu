@@ -204,8 +204,9 @@ class Pad:
         return True
 
     def move(self):
+        """One pointer / scroll step; False while the stick is at rest."""
         if self.map.mode != M.DESKTOP:
-            return
+            return False
         sdx, sdy, swv, swh = M.stick_motion(self.ax, self.amax, self.map.fn, *self.tuning)
         dx = self.acc["x"].step(sdx)
         dy = self.acc["y"].step(sdy)
@@ -220,6 +221,7 @@ class Pad:
         if wrote:
             self.mouse.syn()
             self.pos = [M.clamp(self.pos[0] + dx), M.clamp(self.pos[1] + dy)]
+        return any((sdx, sdy, swv, swh))
 
     def check_games(self):
         running = game_running()
@@ -242,7 +244,8 @@ class Pad:
             pass
 
     def run(self):
-        last_check = 0.0
+        last_check = last_input = 0.0
+        moving = False
         while True:
             if not self.dev:
                 self.attach()
@@ -250,17 +253,22 @@ class Pad:
                     time.sleep(2)
                     continue
             now = time.monotonic()
-            if now - last_check > 0.7:
+            if moving:
+                last_input = now
+            # untouched for a while: look for games less often so the processor can rest
+            every = 0.7 if now - last_input < 15 else 3.0
+            if now - last_check >= every:
                 last_check = now
                 self.check_games()
                 self.load_settings()
             fds = [self.dev.fd] + ([self.power.fd] if self.power else [])
-            r, _, _ = select.select(fds, [], [], TICK)
+            r, _, _ = select.select(fds, [], [], TICK if moving else every)
             for fd in r:
                 dev = self.dev if fd == self.dev.fd else self.power
                 try:
                     for ev in dev.read():
                         if ev.type == ecodes.EV_KEY:
+                            last_input = now
                             if dev is self.power and ev.code != ecodes.KEY_POWER:
                                 continue
                             if dev is self.dev and (self.keyboard_nav(ev) or self.taskbar_nav(ev)):
@@ -273,8 +281,7 @@ class Pad:
                     set_fn(False)
                     self.dev = self.power = None
                     break
-            if self.dev:
-                self.move()
+            moving = bool(self.dev) and self.move()
 
 
 def main():

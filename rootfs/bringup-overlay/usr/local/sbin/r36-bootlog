@@ -9,6 +9,12 @@ fi
 rm -f /boot/firmware/emmc-start-32m.bin     # that copy read this card (no eMMC on the R36 Ultra)
 d=/boot/firmware/r36-logs
 mkdir -p "$d" || exit 0
+# BOOT opens on any PC: hide Wi-Fi names, addresses and serial numbers
+scrub() { PYTHONPATH=/opt/r36 python3 -m r36menu.scrub; }
+if [ ! -e /var/lib/r36/logs-scrubbed ]; then      # once: logs saved before 2026.12.15.19
+  for g in $(ls -1tr "$d"/*.txt 2>/dev/null); do scrub < "$g" > "$g.tmp" && mv "$g.tmp" "$g"; done
+  mkdir -p /var/lib/r36 && touch /var/lib/r36/logs-scrubbed
+fi
 f="$d/boot-$(date +%Y%m%d-%H%M%S).txt"
 {
   echo "== uname";      uname -a
@@ -16,6 +22,11 @@ f="$d/boot-$(date +%Y%m%d-%H%M%S).txt"
   echo "== cmdline";    cat /proc/cmdline
   echo "== failed units"; systemctl --failed --no-legend
   echo "== memory";     free -m
+  echo "== memory per program (own share, processor time since start)"
+  grep -H '^Pss:' /proc/[0-9]*/smaps_rollup 2>/dev/null | sort -k2 -rn | head -n 25 |
+    while IFS=/ read -r _ _ pid rest; do
+      echo "$(( $(echo "$rest" | tr -dc 0-9) / 1024 )) MB $(ps -o time=,comm= -p "$pid")"
+    done
   echo "== disks";      lsblk -o NAME,SIZE,TYPE,FSTYPE,PARTUUID,MOUNTPOINT
   echo "== input devices"; cat /proc/bus/input/devices
   echo "== sound";      cat /proc/asound/cards
@@ -26,8 +37,11 @@ f="$d/boot-$(date +%Y%m%d-%H%M%S).txt"
   echo "== regulators"; cat /sys/kernel/debug/regulator/regulator_summary 2>/dev/null | grep -i -E "otg|boost|host|midu|regulator "
   echo "== modules";    lsmod
   echo "== dmesg";      dmesg
+  echo "== end of the previous session"; journalctl -b -1 -n 200 --no-pager
+  echo "== crash recorder"; find /var/lib/systemd/pstore -type f -exec tail -n 200 {} + 2>/dev/null
   echo "== journal";    journalctl -b --no-pager | tail -n 1500
-} > "$f.tmp" 2>&1
+} 2>&1 | scrub > "$f.tmp"
 mv "$f.tmp" "$f"
+[ -s "$f" ] && rm -rf /var/lib/systemd/pstore/*      # only once it is in the saved log
 ls -1t "$d"/boot-*.txt 2>/dev/null | tail -n +11 | xargs -r rm -f
 sync

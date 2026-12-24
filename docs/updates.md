@@ -42,6 +42,11 @@ the old one is kept on the card's BOOT partition as `Image.prev` and
 2. Rename `Image` to `Image.bad` and `Image.prev` to `Image`. Do the same for the `.dtb` file.
 3. Put the card back and start the handheld.
 
+Update 2026.12.15.19 also changes one word in the start-up file `boot.ini` (`rw` to `ro`, so
+Ubuntu checks the card's main filesystem at every start). The old file is kept as
+`boot.ini.prev`. If the handheld doesn't start after that update, first rename `boot.ini` to
+`boot.ini.bad` and `boot.ini.prev` to `boot.ini`. If that doesn't help, do the steps above too.
+
 ## For the maintainer: publishing a new version
 Run all of this in WSL (`wsl -d Ubuntu-26.04 -u root`):
 1. Make the change and test it: `bash build/rebuild-image-only.sh` (image + emulator test).

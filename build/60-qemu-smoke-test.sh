@@ -21,24 +21,31 @@ rm -rf "$Q" && mkdir -p "$Q"
 cp --sparse=always "$WORK/image/out/$NAME" "$Q/disk.img"
 truncate -s 4G "$Q/disk.img"            # pretend the card is bigger, so root-grow has work to do
 
-echo "== booting $NAME in QEMU (emulated, slow: 1-3 minutes)"
+SSH=(ssh -q -i "$KEY" -p $PORT -o StrictHostKeyChecking=no -o UserKnownHostsFile=/dev/null -o ConnectTimeout=5 root@127.0.0.1)
+# Same start options as rootfs/boot.ini. Remote login is off by default, so the test asks for it here.
+boot_vm() {   # $1 = file for the kernel messages
 qemu-system-aarch64 -M virt -cpu cortex-a53 -smp 4 -m 1024 -nographic -no-reboot \
   -kernel "$WORK/kernel/out/Image" \
-  -append "root=PARTUUID=36ab1e01-02 rootwait rw console=ttyAMA0 loglevel=4" \
+  -append "root=PARTUUID=36ab1e01-02 rootwait ro fsck.repair=yes console=ttyAMA0 loglevel=4 systemd.wants=ssh.service" \
   -drive file="$Q/disk.img",if=none,format=raw,id=d0 -device virtio-blk-device,drive=d0 \
   -netdev user,id=n0,hostfwd=tcp:127.0.0.1:$PORT-:22 -device virtio-net-device,netdev=n0 "${GPU[@]}" \
-  > "$Q/serial.log" 2>&1 &
+  > "$1" 2>&1 &
 QPID=$!
 trap 'kill $QPID 2>/dev/null || true' EXIT
-
-SSH=(ssh -q -i "$KEY" -p $PORT -o StrictHostKeyChecking=no -o UserKnownHostsFile=/dev/null -o ConnectTimeout=5 root@127.0.0.1)
 up=0
 for i in $(seq 1 90); do
   if "${SSH[@]}" true 2>/dev/null; then up=1; break; fi
   kill -0 $QPID 2>/dev/null || break
   sleep 5
 done
-if (( ! up )); then echo "ERROR: no SSH login after boot"; tail -60 "$Q/serial.log"; exit 1; fi
+if (( ! up )); then echo "ERROR: no SSH login after boot"; tail -60 "$1"; exit 1; fi
+}
+stop_vm() {
+"${SSH[@]}" "systemctl poweroff" || true
+for i in $(seq 1 60); do kill -0 $QPID 2>/dev/null || break; sleep 2; done
+}
+echo "== booting $NAME in QEMU (emulated, slow: 1-3 minutes)"
+boot_vm "$Q/serial.log"
 echo "   logged in over SSH (key only)"
 sleep 40   # let the self-test write its first report section
 
@@ -49,6 +56,8 @@ check "kernel"                 "uname -r | grep -x 7.1.2-r36ultra"
 check "Ubuntu 26.04"           "grep -q 'VERSION_ID=\"26.04\"' /etc/os-release && grep PRETTY_NAME /etc/os-release"
 check "no failed services"     'out=$(systemctl --failed --no-legend --plain); echo "${out:-none}"; [ -z "$out" ]'
 check "root grown to fill disk" "test -f /var/lib/r36/grown && df -h / | tail -1"
+FSCK='systemctl show -p ConditionResult -p Result --value systemd-fsck-root.service | paste -sd" " | grep -E "yes.*success|success.*yes" && findmnt -no OPTIONS / | grep "^rw,"'
+check "main filesystem checked at start, then writable" "$FSCK"
 check "BOOT mounted"           "findmnt -no SOURCE,FSTYPE /boot/firmware && ls /boot/firmware"
 check "zram swap active"       "swapon --show | grep -q zram && swapon --show --noheadings"
 if [[ $DESKTOP == 1 ]]; then
@@ -144,6 +153,24 @@ if [[ ${DESKTOP:-0} == 1 ]]; then
   check "desktop: session start points Extract at lxqt-archiver" "D=/home/r36/.config/pcmanfm-qt; pkill -x pcmanfm-qt; sleep 2; runuser -u r36 -- mkdir -p \$D/lxqt; rm -rf \$D/default; printf '[System]\nArchiver=file-roller\n' > \$D/lxqt/settings.conf; chown r36:r36 \$D/lxqt/settings.conf; systemctl kill -s KILL lightdm; systemctl restart lightdm; for i in \$(seq 24); do grep -qs lxqt-archiver \$D/default/settings.conf && break; sleep 5; done; grep -H Archiver \$D/*/settings.conf; test \$(grep -lx Archiver=lxqt-archiver \$D/*/settings.conf | wc -l) = 2"
 fi
 kill $HPID 2>/dev/null || true
+check "update changed the start-up file (one word only)" "cd /boot/firmware && grep -c '^setenv bootargs .* rootwait ro fsck.repair=yes ' boot.ini && test \$(diff boot.ini.prev boot.ini | grep -c '^[<>]') = 2 && sed 's/rootwait ro /rootwait rw /' boot.ini | cmp - boot.ini.prev"
+echo "== restarting the updated system"
+stop_vm
+boot_vm "$Q/serial2.log"
+sleep 100
+"${SSH[@]}" "free -m | head -2; grep -h -A25 '== memory per program' \$(ls -t /boot/firmware/r36-logs/boot-*.txt | head -1)" | sed 's/^/   | /'
+check "after the update: main filesystem checked, then writable" "$FSCK"
+check "after the update: no failed services" 'out=$(systemctl --failed --no-legend --plain); echo "${out:-none}"; [ -z "$out" ]'
+check "after the update: remote login is off by default" "ls /etc/systemd/system/*.wants/ | grep -x 'ssh\.s.*'; test \$? = 1 && echo 'not started by itself (this test asked for it)'"
+check "after the update: log of the previous session kept" "journalctl -b -1 -n 2 --no-pager -o cat"
+check "logs on BOOT hide the Wi-Fi name and addresses" "nmcli con add type wifi ifname '*' con-name r36-private ssid r36-private wifi-sec.key-mgmt wpa-psk wifi-sec.psk 12345678 >/dev/null; logger 'joined r36-private from 192.168.77.5'; rm -f /var/lib/r36/logs-scrubbed; echo 'old log r36-private 192.168.77.5' > /boot/firmware/r36-logs/boot-20200101-000000.txt; /usr/local/sbin/r36-bootlog; nmcli con delete r36-private >/dev/null; journalctl -b --no-pager | grep -c 'joined r36-private' && ! grep -l 'r36-private\|192\.168\.77' /boot/firmware/r36-logs/*.txt && grep -h 'joined <wifi> from <ip>' /boot/firmware/r36-logs/boot-*.txt | head -1 && grep -h -A3 'memory per program' /boot/firmware/r36-logs/boot-*.txt | tail -3"
+if [[ $DESKTOP == 1 ]]; then
+  check "after the update: desktop is back" "pgrep -u r36 lxqt-panel && pgrep -u r36 -f r36padd.main"
+  check "desktop: empty battery switches off (UPower)" "busctl call org.freedesktop.UPower /org/freedesktop/UPower org.freedesktop.UPower GetCriticalAction | grep PowerOff"
+  check "desktop: firmware for USB adapters, sound priority" "ls /usr/lib/firmware/rtl_bt/rtl8761bu_fw.bin* /usr/lib/firmware/mediatek/mt7601u.bin* /usr/lib/firmware/mt7601u.bin* 2>/dev/null; test -e /usr/lib/firmware/rtl_bt/rtl8761bu_fw.bin.zst && dpkg-query -W -f='\${Package} \${db:Status-Status}\n' rtkit linux-firmware-realtek linux-firmware-mediatek | grep -c ' installed' | grep -x 3"
+  if "${SSH[@]}" "python3 -" < "$PROJ/tools/r36-padd/tests/emulator_pad.py" > "$Q/out.txt" 2>&1; then echo "   ok: desktop: controls rest when untouched and still react $(tail -1 "$Q/out.txt")"
+  else echo "   FAIL: desktop: controls rest when untouched and still react $(tail -c 400 "$Q/out.txt" | tr '\n' ' ')"; fail=1; fi
+fi
 if [[ ${CHECK_GITHUB:-0} == 1 ]]; then
   check "published GitHub release verifies" "r36-update check; rc=\$?; [ \$rc -eq 0 ] || [ \$rc -eq 10 ]"
 fi
@@ -156,10 +183,9 @@ if [[ ${HOLD:-0} == 1 ]]; then   # keep the emulator running for manual checks u
   while [[ -f $Q/hold ]] && kill -0 $QPID 2>/dev/null; do sleep 5; done
 fi
 echo "== shutting down"
-"${SSH[@]}" "systemctl poweroff" || true
-for i in $(seq 1 60); do kill -0 $QPID 2>/dev/null || break; sleep 2; done
-grep -E "Reached target.*Power-Off|reboot: Power down" "$Q/serial.log" | tail -2 | sed 's/^/   | /'
-cp "$Q/serial.log" "$PROJ/out/qemu-serial.log"
+stop_vm
+grep -E "Reached target.*Power-Off|reboot: Power down" "$Q/serial2.log" | tail -2 | sed 's/^/   | /'
+cat "$Q/serial.log" "$Q/serial2.log" > "$PROJ/out/qemu-serial.log"
 rm -f "$Q/disk.img"
 (( fail == 0 )) || { echo "SMOKE TEST: FAILURES (see above)"; exit 1; }
 echo "SMOKE TEST: ALL PASSED"

@@ -58,6 +58,11 @@ exfatprogs
 ntfs-3g
 # On-screen keyboard (Y button)
 xvkbd
+# Firmware for USB Wi-Fi and USB Bluetooth adapters (see docs/usb-wifi.md)
+linux-firmware-realtek
+linux-firmware-mediatek
+# Lets PipeWire run its sound threads with priority (its log complained without it)
+rtkit
 # Games
 retroarch
 # Low-memory guard

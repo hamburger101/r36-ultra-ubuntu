@@ -121,8 +121,11 @@ fi
 
 echo "== services"
 systemctl --root="$RF" enable r36-menu.service r36-hotkeyd.service r36-update-check.timer r36-growroot.service \
-  r36-bootlog.timer systemd-networkd.service systemd-resolved.service ssh.service \
+  r36-bootlog.timer systemd-networkd.service systemd-resolved.service \
   NetworkManager.service systemd-timesyncd.service >/dev/null 2>&1 || true
+# remote login: off until switched on in R36 Settings > Wi-Fi
+systemctl --root="$RF" disable ssh.service ssh.socket >/dev/null 2>&1 || true
+mkdir -p "$RF/var/lib/r36" && : > "$RF/var/lib/r36/ssh-default-off"
 # nothing waits for the network at start-up (faster boot; the menu copes)
 systemctl --root="$RF" disable NetworkManager-wait-online.service systemd-networkd-wait-online.service >/dev/null 2>&1 || true
 systemctl --root="$RF" disable apt-daily.timer apt-daily-upgrade.timer e2scrub_all.timer \
@@ -139,7 +142,7 @@ else
   MENU_UNITS="r36-menu.service"
 fi
 for u in $MENU_UNITS r36-hotkeyd.service r36-update-check.timer r36-growroot.service r36-bootlog.timer \
-         ssh.service NetworkManager.service systemd-timesyncd.service; do
+         NetworkManager.service systemd-timesyncd.service; do
   if systemctl --root="$RF" is-enabled "$u" >/dev/null 2>&1; then echo "   enabled: $u"; else echo "ERROR: $u not enabled"; exit 1; fi
 done
 echo "== apt must never install Ubuntu's generic kernels (they cannot boot the R36 Ultra)"

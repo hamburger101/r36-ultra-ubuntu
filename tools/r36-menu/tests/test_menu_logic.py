@@ -218,3 +218,28 @@ def test_set_ini_keys_only_touches_its_section(tmp_path):
     clock.set_ini_keys(str(p), "new", {"k": "v"})
     assert p.read_text().endswith("[new]\nk=v\n")
 
+
+
+def test_low_battery_switches_off_only_after_30_s_below_3_5_v():
+    from r36menu.hotkeyd import low_battery_step as step
+    assert step("Discharging", 3600000, 0, None) == (None, None)
+    since, act = step("Discharging", 3490000, 100, None)
+    assert (since, act) == (100, "warn")
+    assert step("Discharging", 3490000, 120, since) == (100, None)
+    assert step("Discharging", 3490000, 130, since) == (100, "off")
+    assert step("Discharging", 3550000, 130, since) == (None, None)      # recovered: start over
+    assert step("Charging", 3400000, 130, since) == (None, None)
+    assert step("Discharging", 0, 130, since) == (None, None)            # unreadable is not empty
+
+
+def test_scrub_hides_private_details_and_keeps_the_rest():
+    from r36menu.scrub import scrub
+    assert scrub("wlan0: SME: Trying to authenticate with aa:bb:cc:dd:ee:0f (SSID='My Net' freq=2412 MHz)\n") \
+        == "wlan0: SME: Trying to authenticate with <mac> (SSID='<wifi>' freq=2412 MHz)\n"
+    assert scrub("wlan0: Connected WiFi access point: My Net (aa:bb:cc:dd:ee:0f)") \
+        == "wlan0: Connected WiFi access point: <wifi> (<mac>)"
+    assert scrub("connection 'My.Net' at 192.168.1.20, fe80::1:2:3:4", {"My.Net"}) == "connection '<wifi>' at <ip>, <ip>"
+    assert scrub("cpuinfo: Serial\t\t: 2f18aa") == "cpuinfo: Serial\t\t: <serial>"
+    assert scrub("Serial: AMBA PL011 UART driver") == "Serial: AMBA PL011 UART driver"
+    keep = "Dec 24 21:59:20 R36 2026.12.15.18 mmc1:0001:1 vendor 0x0296 ff370000.mmc 100%"
+    assert scrub(keep) == keep

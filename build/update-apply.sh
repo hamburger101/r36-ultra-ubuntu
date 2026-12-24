@@ -114,8 +114,31 @@ fi
 if [[ $DESKTOP == 0 && -s $S/console-services.txt ]]; then
   systemctl enable $(grep -vE '^\s*(#|$)' "$S/console-services.txt") 2>&1 | grep -v '^Created symlink' || true
 fi
+# Remote login is off by default since 2026.12.15.19 (after the restart; R36 Settings >
+# Wi-Fi turns it on). Only once, so later updates keep the user's choice.
+if [[ ! -e /var/lib/r36/ssh-default-off ]]; then
+  systemctl disable ssh.service ssh.socket 2>/dev/null || true
+  mkdir -p /var/lib/r36 && touch /var/lib/r36/ssh-default-off
+fi
 # USB-C is host-only since 2026.12.15.9; the network gadget would hang the port
 systemctl disable r36-usb-gadget.service 2>/dev/null || true
 systemctl try-restart r36-hotkeyd.service || true
+# log settings count from now on; without the flush this session would not reach the card
+{ systemctl restart systemd-journald.service && journalctl --flush; } || true
+# Start with the main filesystem read-only: Ubuntu then checks it and makes it writable
+# itself (2026.12.15.19). Same length, checked before it replaces the old file.
+B=/boot/firmware/boot.ini
+if grep -q '^setenv bootargs .* rootwait rw ' "$B" 2>/dev/null; then
+  say "start-up file: check the main filesystem at every start (old one kept as boot.ini.prev)"
+  sed '/^setenv bootargs /s/ rootwait rw / rootwait ro /' "$B" > "$B.new"
+  cp -f "$B" "$B.prev"
+  sync
+  if [[ $(wc -c < "$B.new") == $(wc -c < "$B") ]] && grep -q '^setenv bootargs .* rootwait ro ' "$B.new"; then
+    mv -f "$B.new" "$B"
+  else
+    say "WARNING: start-up file left as it was"
+    rm -f "$B.new"
+  fi
+fi
 sync
 say "done"

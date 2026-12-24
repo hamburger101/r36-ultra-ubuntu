@@ -45,26 +45,45 @@
 		default-brightness-level = <200>;	/* R36U: stock default 200 */
 	};
 
+	/*
+	 * Crash recorder: keeps the last kernel messages across a restart. Same
+	 * memory area as the original system; it lies below the RAM that U-Boot
+	 * hands to Linux (0x200000 up), so it takes no memory away.
+	 */
+	reserved-memory {
+		ramoops@110000 {
+			compatible = "ramoops";
+			reg = <0x0 0x110000 0x0 0xc0000>;
+			record-size = <0x20000>;
+			console-size = <0x40000>;
+		};
+	};
+
 	battery: battery {
 		compatible = "simple-battery";
 		/* R36U: stock design capacity 2832 mAh (ROCKNIX generic: 4000 mAh) */
 		charge-full-design-microamp-hours = <2832000>;
 		charge-term-current-microamp = <200000>;
-		constant-charge-current-max-microamp = <1500000>;
+		/* R36U: the original system's limit (max_chrg_current 500 mA) */
+		constant-charge-current-max-microamp = <500000>;
 		constant-charge-voltage-max-microvolt = <4200000>;
 		factory-internal-resistance-micro-ohms = <100000>;
-		voltage-max-design-microvolt = <4100000>;
-		voltage-min-design-microvolt = <3300000>;
+		voltage-max-design-microvolt = <4200000>;
+		voltage-min-design-microvolt = <3500000>;	/* original: power-off voltage */
 
-		/* identical to the stock R36 Ultra ocv_table */
+		/*
+		 * ocv_table of the tested unit's own original card (out/stock-card);
+		 * the published R36 Ultra DTB has a different one, which showed 25%
+		 * where the original system already switches off (3.5 V).
+		 */
 		ocv-capacity-celsius = <20>;
 		ocv-capacity-table-0 =
-			<4046950 100>, <4001920 95>, <3967900 90>, <3940000 85>,
-			<3910000 80>, <3870000 75>, <3830000 70>, <3790000 65>,
-			<3750000 60>, <3720000 55>, <3690000 50>, <3650000 45>,
-			<3610000 40>, <3570000 35>, <3540000 30>, <3500000 25>,
-			<3460000 20>, <3420000 15>, <3380000 10>, <3340000 5>,
-			<3300000 0>;
+			<4180000 100>, <4069000 95>, <4001000 90>, <3946000 85>,
+			<3897000 80>, <3853000 75>, <3812000 70>, <3776000 65>,
+			<3743000 60>, <3714000 55>, <3689000 50>, <3657000 45>,
+			<3630000 40>, <3615000 35>, <3602000 30>, <3592000 25>,
+			<3580000 20>, <3565000 15>, <3546000 10>, <3521000 5>,
+			<3500000 0>;
 	};
 
 	/* R36U: enabled, thresholds from stock "rg351-keys" */

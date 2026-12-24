@@ -1,5 +1,5 @@
 """Wi-Fi (NetworkManager / nmcli) and Bluetooth (BlueZ / bluetoothctl) helpers.
-Network names are shown on screen only; they are never written to logs."""
+Network names are shown on screen; r36menu.scrub hides them in the logs on BOOT."""
 import glob
 import os
 import re
@@ -89,6 +89,18 @@ def wifi_connect(ssid, password=None):
 
 def wifi_forget(name):
     return run(["nmcli", "con", "delete", "id", name])
+
+
+# --- remote login (SSH) --------------------------------------------------------
+def ssh_on():
+    return run(["systemctl", "is-active", "ssh.service"]) == "active"
+
+
+def set_ssh(on):
+    """Now and after every restart. Turning it off also closes the port right away."""
+    if on:
+        return run(["systemctl", "enable", "--now", "ssh.service"])
+    return run(["systemctl", "disable", "--now", "ssh.service", "ssh.socket"])
 
 
 # --- Bluetooth ---------------------------------------------------------------
