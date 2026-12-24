@@ -36,8 +36,8 @@ sparse_clone rocknix https://github.com/ROCKNIX/distribution.git next \
   '/projects/ROCKNIX/packages/sysutils/generic-dsi/' \
   '/projects/ROCKNIX/packages/hardware/'
 
-echo "== Linux kernel (exact version ROCKNIX's kernel package targets)"
-KVER="${KVER:-$(bash "$PROJ/build/rocknix-kernel-version.sh" "$SRC/rocknix")}"
+echo "== Linux kernel (the version 30-build-kernel.sh builds)"
+KVER="${KVER:-$(sed -nE 's/^KVER=([0-9.]+).*/\1/p' "$PROJ/build/30-build-kernel.sh")}"
 if [[ ! $KVER =~ ^[0-9]+\.[0-9]+(\.[0-9]+)?$ ]]; then
   echo "ERROR: could not determine kernel version (got '$KVER')" >&2; exit 1
 fi

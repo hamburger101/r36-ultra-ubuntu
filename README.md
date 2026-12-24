@@ -33,7 +33,7 @@ the volume, **FN + VOL+/VOL-** the brightness, and **POWER** opens the power men
 |---|---|
 | `build/00-setup-host.sh` | installs the build tools in WSL |
 | `build/10-fetch-sources.sh`, `11-fetch-extra.sh` | downloads and pins all sources (checksums in `docs/PINNED-sources.txt`) |
-| `build/30-build-kernel.sh` | Linux 7.1.2 + ROCKNIX RK3326 patches + `kernel/dts/rk3326-r36ultra.dts`, joypad and RK915 drivers |
+| `build/30-build-kernel.sh` | Linux 7.1.13 + ROCKNIX RK3326 patches + `kernel/dts/rk3326-r36ultra.dts`, joypad and RK915 drivers |
 | `build/35-usb-wifi-report.sh` | writes `docs/usb-wifi.md` (which USB Wi-Fi chipsets are supported) |
 | `build/40-build-rootfs.sh` | Ubuntu 26.04 arm64 root filesystem (bring-up; `DESKTOP=1` adds the LXQt desktop) |
 | `build/50-assemble-image.sh` | builds and verifies `out/r36ultra-bringup-<date>.img` or, with `DESKTOP=1`, `out/r36ultra-desktop-<date>.img` (a file; no disks touched) |

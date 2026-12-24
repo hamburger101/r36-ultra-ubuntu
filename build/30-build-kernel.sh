@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Stage 2 — build the R36 Ultra kernel (Linux 7.1.2 + ROCKNIX RK3326 patches),
+# Stage 2 — build the R36 Ultra kernel (Linux 7.1.13 + ROCKNIX RK3326 patches),
 # our device tree, and the out-of-tree joypad + RK915 Wi-Fi drivers.
 # Output: ~/r36-build/kernel/out/  (linux-image .deb, Image, DTB, extra modules)
 # Touches no disks; only creates ordinary files.
@@ -9,7 +9,7 @@ WORK="${WORK:-$HOME/r36-build}"
 SRC="$WORK/sources"
 KB="$WORK/kernel"
 OUT="$KB/out"
-KVER=7.1.2
+KVER=7.1.13   # ROCKNIX targets 7.1.2; 7.1.13 is the last 7.1 release. 10-fetch-sources.sh reads this line
 RX="$SRC/rocknix/projects/ROCKNIX"
 LOG="$KB/build.log"
 JOBS=$(nproc)

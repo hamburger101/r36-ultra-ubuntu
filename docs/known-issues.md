@@ -12,7 +12,7 @@ Last checked: 24 December 2026, release 2026.12.15.19 on the device.
 ## Software
 | Issue | Status |
 |---|---|
-| Linux 7.1 no longer gets security fixes | A newer kernel is planned as the next stage |
+| Linux 7.1 gets no new security fixes since September 2026 | 2026.12.15.21 has its last release, 7.1.13. Moving to a newer series is planned |
 | The clock can be wrong after start-up, once by 11 days | The clock chip sometimes loses its time. It corrects itself as soon as Wi-Fi is connected |
 | The Wi-Fi chip crashed 7 times in one session | It recovered by itself. Not seen in the newer logs |
 | Wi-Fi may be slow | One download ran at about 100 kB/s. The cause isn't known: Wi-Fi or Ubuntu's server |

@@ -1,0 +1,4 @@
+- Newer Linux kernel: 7.1.13, with the
+  security and stability fixes since 7.1.2
+- The previous kernel stays on the card
+Nothing else changes on the desktop.

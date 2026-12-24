@@ -10,7 +10,8 @@
 | Card and eMMC | Ubuntu's settings hide an internal eMMC from Linux. This is a Linux-level protection, not an absolute guarantee |
 
 ## Weak points, honestly
-- **The kernel gets no more security fixes** (Linux 7.1 ended in September 2026). Next stage.
+- **The kernel gets no new security fixes.** Since 2026.12.15.21 it is 7.1.13, the last release of Linux 7.1 (2 September 2026).
+  Anything found after that is only fixed by moving to a newer series, which is planned.
 - **Ubuntu's security updates aren't automatic.** Install them now and then with R36 Settings > Updates > Ubuntu security updates.
 - **No password.** Anyone holding the handheld can use it and change everything, and so can every program you start.
   That suits a device without a keyboard, but a browser should later run with fewer rights.

@@ -1,6 +1,7 @@
 # Pinned sources — fetched 2026-12-14T18:26Z
 rocknix https://github.com/ROCKNIX/distribution.git 197692608a91c4c474266384ce7f198554867858 branch=next
-linux 7.1.2 sha256=37198c93727be247c9fb5309bb86cd5e496c61e5322cd8c4eca9476bb0b5883f (matches kernel.org sha256sums.asc)
+linux 7.1.13 sha256=614d95fafdcb5cce2b6620e7edc6afbb606bffd4655405586815d84687841ad7 (matches kernel.org sha256sums.asc; signature by key 647F28654894E3BD457199BE38DBBDC86092693E, Greg Kroah-Hartman; since 2026.12.15.21)
+linux 7.1.2 sha256=37198c93727be247c9fb5309bb86cd5e496c61e5322cd8c4eca9476bb0b5883f (matches kernel.org sha256sums.asc; until 2026.12.15.20)
 arkos4clone https://github.com/lcdyk0517/arkos4clone.git 66e6431ac70fe6781452d51326be8a4543138908 branch=default
 rk915-sunshineinabox https://github.com/sunshineinabox/rk915.git 590fe1dd3fa9569117317b2e0dcbe02c42f8419e branch=default
 rk915-rei512 https://github.com/rei512/rk915.git 87e2a4060af3f2508f05d1bff5724dbb381d0ae5 branch=default

@@ -1,6 +1,9 @@
 # Test report
 
-Last update: 25 December 2026, version 2026.12.15.20.
+Last update: 25 December 2026, version 2026.12.15.21.
+
+**2026.12.15.21 has a newer kernel (Linux 7.1.13) and has not run on the handheld yet.** "Passed" in the last column is
+from the version in brackets, or older. Screen, sound, Wi-Fi, buttons, USB and charging need a new check after installing it.
 
 **The emulator never proves that hardware works.** It checks Ubuntu, the desktop, the controls program and updates on the
 PC. Screen, sound, Wi-Fi, buttons and battery can only be tested on the handheld.
@@ -13,7 +16,7 @@ PC. Screen, sound, Wi-Fi, buttons and battery can only be tested on the handheld
 | Card check at every start | Passed | Passed (.19) |
 | Signed update, refusing a changed one | Passed | Installing: passed (.20) |
 | Going back to the previous kernel with its drivers | Passed | Not tested. Both kernels are on the card |
-| New full image (.20) | Passed | **Not tested** |
+| Full image (.20) | Passed | **Not tested** |
 | Screen, brightness | can't be tested | Passed |
 | Buttons, volume, power key | can't be tested | Passed |
 | Right stick | program only: passed | Passed |
