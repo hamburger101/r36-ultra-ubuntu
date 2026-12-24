@@ -632,7 +632,7 @@ Hugetlb:               0 kB
 [    0.550800] Loading compiled-in X.509 certificates
 [    0.559900] Btrfs loaded, zoned=no, fsverity=no
 [    0.580346] rockchip-cpuinfo cpuinfo: SoC		: 33260000
-[    0.580385] rockchip-cpuinfo cpuinfo: Serial		: 2f1872fb069e854e
+[    0.580385] rockchip-cpuinfo cpuinfo: Serial		: (removed)
 [    0.580726] vcc_host: 5000 mV 2147483647 mW budget, disabled
 [    0.580857] rockchip-iodomain ff010000.syscon:io-domains: Looking up pmuio1-supply from device node /syscon@ff010000/io-domains
 [    0.580938] regulator regulator.17: Looking up vin-supply from device node /vcc_host

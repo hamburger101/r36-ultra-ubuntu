@@ -33,10 +33,9 @@ keyboard, so no real mouse or keyboard is needed.
 | POWER | log out / restart / power off menu |
 | FN + SELECT | game mode on / off (see below) |
 
-> **Left stick:** on the first tested R36 Ultra the left stick gives no proper
-> signal under this system yet (it works in the original firmware; still being
-> investigated). Its random values made the pointer drift, so the desktop
-> ignores it for now. Games still see it and may drift on the left stick.
+> **Left stick:** on the tested R36 Ultra it works only now and then, on the original
+> system too. Most likely a loose connection. Its random values made the pointer drift,
+> so the desktop ignores it. Games still see it and may drift.
 
 ## Game mode
 
@@ -49,8 +48,9 @@ afterwards (a small message tells you which mode is on).
 
 Open it from the **first icon in the bottom panel**, the main menu
 (System > R36 Settings) or **FN + X**. It is the same controller menu as on
-the test image: Wi-Fi, Bluetooth (USB adapter), sound, brightness, updates,
-controller test, system information, restart / power off.
+the test image: Wi-Fi (with the remote login switch), Bluetooth (USB adapter), sound,
+brightness, controls, date and time, updates, controller test, system information,
+restart / power off.
 D-pad moves, A chooses, **B on its first page closes it**.
 
 ## LED36 (light colors)
@@ -61,7 +61,8 @@ Changes apply at once and are put back at every start-up.
 * **Stick lights:** off, red, yellow, green, cyan, blue, pink, white, pulse, rainbow.
   These are fixed effects of the light chip: no other colors or brightness, and
   both sticks always match.
-* **Indicator light:** off, blue, red, purple (it is one blue and one red LED).
+* **Indicator light:** off, blue, red, purple (it is one blue and one red LED). While charging, a
+  red light stays on even when this is off: it doesn't seem to be controlled by software.
 
 ## Games (RetroArch)
 
@@ -87,7 +88,7 @@ ext4 work. Always use **Eject** before unplugging.
   (the screen or Wi-Fi might not wake up). Use Power off.
 * The **hardware self-test** runs only on the console image, because it needs
   the whole screen.
-* Heavy programs (web browsers) are slow with 1 GB of memory.
+* A **web browser**: see [browser.md](browser.md).
 
 ## Technical notes
 

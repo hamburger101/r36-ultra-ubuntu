@@ -140,6 +140,8 @@ for f in $(mdir -i "$I@@16M" -/ -b :: | grep -v '/$' | sed 's#^::/##'); do
   printf '%s  %s\n' "$(mtype -i "$I@@16M" "::/$f" | sha256sum | cut -d' ' -f1)" "$f" >> "$mf"
 done
 cat "$mf"
+# exactly which Ubuntu packages are in this image
+chroot "$RF" dpkg-query -W > "$PROJ/out/$NAME.img.packages"
 ls -la "$PROJ/out/$NAME.img"
 echo "$NAME.img" > "$WORK/image/latest"
 echo DONE

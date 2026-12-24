@@ -51,12 +51,31 @@ if [[ -s $S/packages.txt ]]; then
 fi
 
 if compgen -G "$S/debs/*.deb" > /dev/null; then
-  say "kernel update (previous kernel kept as Image.prev / *.dtb.prev on BOOT)"
-  for f in Image rk3326-r36ultra.dtb; do
-    [[ -f /boot/firmware/$f ]] && cp -f "/boot/firmware/$f" "/boot/firmware/$f.prev"
+  D=$(echo "$S"/debs/*.deb)                        # one kernel per update
+  PKG=$(dpkg-deb -f "$D" Package) NEW=${PKG#linux-image-} RUN=$(uname -r) B=/boot/firmware
+  if [[ $(dpkg-query -W -f='${db:Status-Status} ${Version}' "$PKG" 2>/dev/null) == "installed $(dpkg-deb -f "$D" Version)" ]] &&
+     grep -aqF "Linux version $NEW " "$B/Image"; then
+    say "kernel $NEW is already installed"
+  else
+    say "kernel $NEW (previous kernel kept as Image.prev / *.dtb.prev on BOOT)"
+    # .prev must be the kernel that is running, because that one is known to start. If an
+    # earlier update already put a newer, never started kernel on BOOT, .prev is right as it is.
+    if grep -aqF "Linux version $RUN " "$B/Image" || [[ ! -f $B/Image.prev ]]; then
+      for f in Image rk3326-r36ultra.dtb; do
+        [[ -f $B/$f ]] && cp -f "$B/$f" "$B/$f.prev"
+      done
+    fi
+    dpkg -i "$D"
+    apt-mark hold "$PKG" > /dev/null
+  fi
+  # Each kernel has its own drivers in /usr/lib/modules. Keep the new and the running one.
+  for p in $(dpkg-query -W -f='${Package}\n' 'linux-image-*-r36ultra' 2>/dev/null); do
+    k=${p#linux-image-}
+    [[ $k == "$NEW" || $k == "$RUN" || ! $k =~ ^[0-9][0-9a-z.-]*-r36ultra$ ]] && continue
+    say "removing old kernel $k"
+    apt-mark unhold "$p" > /dev/null || true
+    dpkg --purge "$p" && rm -rf "/usr/lib/modules/$k" || say "WARNING: could not remove $p"
   done
-  dpkg -i "$S"/debs/*.deb
-  for d in "$S"/debs/*.deb; do apt-mark hold "$(dpkg-deb -f "$d" Package)" > /dev/null; done
 fi
 
 if [[ -d $S/modules ]]; then

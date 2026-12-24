@@ -4,7 +4,23 @@ Status legend: **[published]** = read in a public source, not yet checked on
 your unit · **[verified]** = confirmed on your unit · **[conflict]** = sources
 disagree.
 
-## Summary
+## Confirmed on the device (December 2026)
+
+This table replaces the matching rows of the older research below.
+
+| Item | Result |
+|---|---|
+| Processor, graphics | RK3326 with 4x Cortex-A35, Mali-G31 (`id 0x7093`) [verified] |
+| Memory | 1 GB, 973 MB usable [verified]. Type: published as DDR3, but the original kernel names an "lpddr3" board [conflict] |
+| Screen | 720x720 MIPI-DSI [verified] |
+| Power, charger, sound chip | RK817 [verified] |
+| Wi-Fi | RK915 on SDIO, ID `0296:5348` [verified]. No built-in Bluetooth found |
+| Internal eMMC | **None found on this unit**: the original system runs from its own microSD [verified]. The rule never to write to an eMMC stays |
+| Battery | label: 3.7 V, 3500 mAh, 12.95 Wh, 804068 [verified] |
+| Vibration | no working motor on this unit [verified] |
+| Board name GR36S-MB V1.4, EmuELEC 4.7 | not checked [published] |
+
+## Summary of the published sources
 
 | Area | Finding | Status | Source |
 |---|---|---|---|

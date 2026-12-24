@@ -1,34 +1,55 @@
-# Testing guide
+# Test report
 
-## Stage 1 — read-only inspection of the stock system
+Last update: 24 December 2026, version 2026.12.15.20.
 
-Nothing is written to the handheld or any card. You need the handheld, your
-home Wi-Fi, and this PC on the same network.
+**The emulator never proves that hardware works.** It checks Ubuntu, the desktop, the controls program and updates on the
+PC. Screen, sound, Wi-Fi, buttons and battery can only be tested on the handheld.
 
-1. **Leave the handheld's own card(s) inside** — on some units the stock
-   system runs from that card. Never remove or insert a card while the
-   handheld is on. (The handheld's card is *not* the SanDisk card used for
-   Ubuntu; keep it as a backup of the original system.)
-2. Power on normally. In the stock menu, open **Settings → Network**:
-   * connect to your Wi-Fi,
-   * turn **SSH** on (EmuELEC: *Main Menu → Network Settings → Enable SSH*),
-   * note the **IP address** shown (looks like `192.168.1.50`).
-3. Put the handheld somewhere you can press its buttons — keep it on a menu
-   screen (not inside a game).
-4. On the PC, open PowerShell in the project folder and run (with your IP):
+## Results
 
-   ```powershell
-   .\tools\Inspect-Stock.ps1 -DeviceIp 192.168.1.50
-   ```
+| Part | Emulator / PC | On the handheld |
+|---|---|---|
+| Start-up, desktop | Passed | Passed (.19) |
+| Card check at every start | Passed | Passed (.19) |
+| Signed update, refusing a changed one | Passed | Installing: passed (.19) |
+| Going back to the previous kernel with its drivers | Passed | Not tested |
+| New full image (.20) | Passed | **Not tested** |
+| Screen, brightness | can't be tested | Passed |
+| Buttons, volume, power key | can't be tested | Passed |
+| Right stick | program only: passed | Passed |
+| Left stick | can't be tested | **Failed**: faulty hardware, on the original system too |
+| Vibration | can't be tested | **Failed**: no working motor |
+| Speaker | can't be tested | Passed |
+| Headphones | can't be tested | Plugging in is detected. Sound not confirmed |
+| Built-in Wi-Fi | driver loads | Passed. Long use not tested |
+| USB drives, eject | can't be tested | Passed |
+| Charging, percentage, "Full" | can't be tested | Passed (.19), from single readings |
+| Switching off at 3.5 V | rule only: passed | Not tested. Please don't drain the battery for it |
+| Crash recorder | can't be tested | Works (.19), a few letters garbled. Repair added in .20: not tested |
+| LED36 lights | window only: passed | Passed |
+| Extract here, 12/24-hour clock | Passed | Not confirmed |
+| Remote login off, private details hidden in logs | Passed | Passed (.19) |
+| USB Wi-Fi and Bluetooth adapters | drivers and firmware are there | Not tested |
+| PS5 controller, external keyboard and mouse | drivers are there | Not tested |
+| Graphics speed, games, browser, long use | not tested | Not tested |
 
-   * type `yes` if asked to trust the device,
-   * type the SSH password yourself (stock EmuELEC is usually `emuelec`),
-   * when the console says **NOW: press every button**, press each button
-     once (D-pad, A, B, X, Y, L1, R1, L2, R2, L3, R3, Select, Start, FN,
-     Vol+, Vol−), then roll each stick to its limits and in a circle. You
-     have 60 seconds.
-5. The report is saved in `docs\stock\inspect-<date>.txt`. Tell me when it is
-   there and I will analyse it.
+## Network check
+With remote login on for the test, the emulator found **no other program that accepts connections** from the network
+(only DHCP, which gets the handheld its address, and services reachable from the handheld itself).
 
-If your menu has no SSH option, tell me — we will skip to the on-device
-self-test of Stage 2 (after your approval of the pre-flash report).
+## How to run the tests
+In WSL, as root. All of them work on throwaway copies and never touch a card.
+
+| Test | Command | Takes about |
+|---|---|---|
+| Program logic (65 tests) | `cd tools && PYTHONPATH=r36-selftest:r36-menu:r36-padd python3 -m pytest r36-menu/tests` (also `r36-selftest`, `r36-padd`, `led36`) | seconds |
+| New image: desktop, settings, update, restart | `DESKTOP=1 bash build/60-qemu-smoke-test.sh` | 5 minutes |
+| Upgrade: old image, published release, new update, back to the old kernel | `bash build/61-upgrade-test.sh` | 5 minutes |
+| A published release | `python3 build/80-check-release.py` | seconds |
+
+Screenshots from the emulator are saved in `out/`.
+
+## Tests on the handheld
+- **R36 Settings > Controller test** shows live what every button and stick reports.
+- About a minute after each start, a report is saved in the `r36-logs` folder on the card's BOOT partition: battery, memory,
+  errors, and the end of the previous session.

@@ -4,28 +4,28 @@ A custom Ubuntu 26.04 LTS (ARM64) system for the **R36 Ultra** handheld
 (Rockchip RK3326, Mali-G31, 1 GB RAM, 4" 720×720 screen), designed to be used
 entirely with the built-in buttons and sticks.
 
-> **Status: Stage 3 (desktop) built, not yet tried on the device.**
-> Confirmed on the real device (test image): screen, all 19 buttons, right stick, speaker,
-> headphone detection, Wi-Fi scan, battery, brightness. Still open: the left stick (it moves
-> menus, but the self-test measured almost nothing; being checked with Settings > Controller
-> test) and the vibration motor. See `docs/stage2-bringup.md` and `docs/controls.md`.
+> **Status:** the desktop runs on the device. Screen, buttons, right stick, speaker, Wi-Fi, USB drives,
+> charging, lights and signed updates work there. The left stick and the vibration motor of the test unit are
+> faulty hardware. Open points: [docs/known-issues.md](docs/known-issues.md).
 
 ## On the handheld
 
-After start-up, the screen shows **SETTINGS**. Use the D-pad or the left stick to move,
-**A** to choose, **B** to go back and **POWER** for the power menu. It contains:
-Wi-Fi (with an on-screen keyboard), Bluetooth (needs a USB adapter: the R36 Ultra has no
-built-in Bluetooth), Sound, Display, **Updates**, the hardware self-test, system
-information and Restart / Power off. Two shortcuts work everywhere: **VOL+/VOL-** change
-the volume, and **FN + VOL+/VOL-** change the brightness.
-Updates are signed and come from this repository's releases. See `docs/updates.md`.
+It starts straight into the **LXQt desktop**. The **right stick** moves the mouse pointer, **A** clicks,
+**X** right-clicks, **B** goes back, **SELECT** opens the main menu, **Y** shows the on-screen keyboard and
+**FN + X** opens R36 Settings (Wi-Fi, sound, display, controls, date and time, updates). **VOL+/VOL-** change
+the volume, **FN + VOL+/VOL-** the brightness, and **POWER** opens the power menu.
 
-### Desktop image (Stage 3)
-
-The desktop image starts straight into the **LXQt desktop**. The left stick moves the
-mouse pointer, **A** clicks, **X** right-clicks, **B** goes back, **SELECT** opens the
-main menu, **Y** shows the on-screen keyboard and **FN + X** opens R36 Settings. Games in
-RetroArch get the real gamepad automatically. Full list: `docs/controls.md`.
+| I want to... | Read |
+|---|---|
+| see all controls | [controls.md](docs/controls.md) |
+| update | [updates.md](docs/updates.md) |
+| fix a handheld that doesn't start | [recovery.md](docs/recovery.md) |
+| know what works and what doesn't | [known-issues.md](docs/known-issues.md), [testing.md](docs/testing.md) |
+| know about the battery, memory, speed | [battery.md](docs/battery.md), [memory-report.md](docs/memory-report.md), [performance.md](docs/performance.md) |
+| use USB Wi-Fi or Bluetooth | [usb-wifi.md](docs/usb-wifi.md), [bluetooth.md](docs/bluetooth.md) |
+| play or browse | [gaming.md](docs/gaming.md), [browser.md](docs/browser.md) |
+| know how safe it is | [security.md](docs/security.md) |
+| see the plan | [audit-2026-12-24.md](docs/audit-2026-12-24.md) |
 
 ## Build steps (run inside WSL Ubuntu 26.04 as root)
 
@@ -37,17 +37,11 @@ RetroArch get the real gamepad automatically. Full list: `docs/controls.md`.
 | `build/35-usb-wifi-report.sh` | writes `docs/usb-wifi.md` (which USB Wi-Fi chipsets are supported) |
 | `build/40-build-rootfs.sh` | Ubuntu 26.04 arm64 root filesystem (bring-up; `DESKTOP=1` adds the LXQt desktop) |
 | `build/50-assemble-image.sh` | builds and verifies `out/r36ultra-bringup-<date>.img` or, with `DESKTOP=1`, `out/r36ultra-desktop-<date>.img` (a file; no disks touched) |
-| `build/60-qemu-smoke-test.sh` | boots a copy of the image in an emulator on the PC; also tests installing a signed update (`DESKTOP=1`: checks the desktop and saves screenshots to `out/`) |
-| `build/70-make-update.sh` | makes a signed update for Settings → Updates (see `docs/updates.md`) |
+| `build/60-qemu-smoke-test.sh` | starts copies of the image in an emulator and checks the desktop, settings, a signed update and a restart (`DESKTOP=1`) |
+| `build/70-make-update.sh` | makes a signed update (see `docs/updates.md`) |
+| `build/61-upgrade-test.sh` | old image, then the published release, then the new update, then back to the previous kernel |
+| `build/80-check-release.py` | after publishing: checks the release the way the handheld does |
 | `tools/Write-R36Card.ps1` | the **only** tool that writes a card (you run it, as Administrator) |
-
-## How the project is staged
-
-| Stage | What happens | Gate |
-|---|---|---|
-| 1 | Research, build tools, read-only inspection of the stock device | You approve `docs/preflash-verification.md` |
-| 2 | Console-only "bring-up" image with a hardware self-test | All hardware tests pass on your device |
-| 3 | Full LXQt desktop image with controller navigation | Desktop checklist passes on your device |
 
 ## Safety rules (always apply)
 

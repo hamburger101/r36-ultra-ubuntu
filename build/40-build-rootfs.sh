@@ -87,8 +87,7 @@ rm -f "$RF"/etc/ssh/ssh_host_*          # regenerated on the device at first boo
 if [[ $DESKTOP == 1 ]]; then
   echo "== desktop: LXQt + Openbox, user 'r36' logged in automatically"
   rsync -rlt --exclude __pycache__ --chown=root:root --chmod=D755,F644 "$PROJ/rootfs/desktop-overlay/" "$RF/"
-  chmod 755 "$RF/usr/local/bin/r36-padd" "$RF/usr/local/bin/r36-settings" "$RF/usr/local/bin/r36-battery-text" \
-    "$RF/usr/local/bin/led36" "$RF/usr/local/sbin/r36-leds"
+  chmod 755 "$RF"/usr/local/bin/* "$RF"/usr/local/sbin/*
   chmod 440 "$RF/etc/sudoers.d/r36"
   chroot "$RF" visudo -cqf /etc/sudoers.d/r36 || { echo "ERROR: sudoers file invalid"; exit 1; }
   groups=""
@@ -102,9 +101,8 @@ if [[ $DESKTOP == 1 ]]; then
   # Openbox: normal windows open maximised (720 x 720 screen), the on-screen
   # keyboard stays small at the bottom; larger title font
   sed -i 's#<size>[89]</size>#<size>11</size>#g' "$RF/etc/xdg/openbox/rc.xml"
-  chmod 755 "$RF/usr/local/sbin/r36-openbox-rules"
   python3 "$RF/usr/local/sbin/r36-openbox-rules" "$RF/etc/xdg/openbox/rc.xml"
-  grep -q 'class="Onboard"' "$RF/etc/xdg/openbox/rc.xml" || { echo "ERROR: openbox rules not added"; exit 1; }
+  grep -q 'class="XVkbd"' "$RF/etc/xdg/openbox/rc.xml" || { echo "ERROR: openbox rules not added"; exit 1; }
   install -d "$RF/home/r36/.config/openbox"
   cp "$RF/etc/xdg/openbox/rc.xml" "$RF/home/r36/.config/openbox/rc.xml"
   cp "$RF/etc/xdg/openbox/rc.xml" "$RF/home/r36/.config/openbox/lxqt-rc.xml"

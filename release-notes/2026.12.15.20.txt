@@ -1,0 +1,5 @@
+- The previous kernel keeps its own
+  drivers, so going back to it works
+- Crash records are repaired if a few
+  letters get garbled
+Nothing else changes on the desktop.

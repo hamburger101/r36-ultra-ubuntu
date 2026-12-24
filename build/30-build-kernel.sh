@@ -76,7 +76,6 @@ while IFS= read -r line; do
 done < "$PROJ/kernel/r36ultra.config"
 if (( miss )); then echo "ERROR: kernel config options missing (see above)"; exit 1; fi
 echo "   all requested options set"
-cp .config "$OUT/config-$KVER-r36ultra"
 
 echo "== build kernel package, DTB (this takes a while; log: $LOG)"
 make -j"$JOBS" LOCALVERSION= Image modules dtbs > "$LOG" 2>&1 || { tail -40 "$LOG"; exit 1; }
@@ -84,6 +83,9 @@ make -j"$JOBS" KDEB_PKGVERSION="$KVER-r36u1" LOCALVERSION= DPKG_FLAGS="-d -Ppkg.
 make -j"$JOBS" dtbs >> "$LOG" 2>&1
 KREL=$(make -s kernelrelease)
 echo "   kernel release: $KREL"
+# one kernel per out/ folder: 40- and 70- pick these files up by pattern
+rm -rf "$OUT"/linux-image-*.deb "$OUT"/config-* "$OUT/extra-modules"
+cp .config "$OUT/config-$KREL"
 cp arch/arm64/boot/Image "$OUT/Image"
 cp arch/arm64/boot/dts/rockchip/rk3326-r36ultra.dtb "$OUT/"
 mv "$KB"/linux-image-*.deb "$KB"/linux-headers-*.deb "$KB"/linux-libc-dev*.deb "$OUT/" 2>/dev/null || true

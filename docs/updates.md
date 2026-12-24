@@ -37,26 +37,24 @@ downloaded until you choose to install it.
 ## Kernel updates and recovery
 Most updates only change programs and settings. When an update includes a new kernel,
 the old one is kept on the card's BOOT partition as `Image.prev` and
-`rk3326-r36ultra.dtb.prev`. If the handheld no longer starts after such an update:
-1. Put the card in the PC. The BOOT partition (about 256 MB) opens as a drive.
-2. Rename `Image` to `Image.bad` and `Image.prev` to `Image`. Do the same for the `.dtb` file.
-3. Put the card back and start the handheld.
+`rk3326-r36ultra.dtb.prev`. Since 2026.12.15.20 every kernel has its own name and its own
+drivers, so the old one still works completely. Older kernels are removed.
 
-Update 2026.12.15.19 also changes one word in the start-up file `boot.ini` (`rw` to `ro`, so
-Ubuntu checks the card's main filesystem at every start). The old file is kept as
-`boot.ini.prev`. If the handheld doesn't start after that update, first rename `boot.ini` to
-`boot.ini.bad` and `boot.ini.prev` to `boot.ini`. If that doesn't help, do the steps above too.
+**If the handheld no longer starts after an update, follow [recovery.md](recovery.md).**
 
 ## For the maintainer: publishing a new version
 Run all of this in WSL (`wsl -d Ubuntu-26.04 -u root`):
-1. Make the change and test it: `bash build/rebuild-image-only.sh` (image + emulator test).
-2. Raise the number in `VERSION`, for example `2026.12.16.1`, and write release notes in
-   `release-notes/<version>.txt`. Notes show on the handheld, so keep lines short.
-3. `bash build/70-make-update.sh`. Add `KERNEL=1` when the kernel or drivers changed.
-   This writes `out/updates/<version>/`.
-4. Publish from PowerShell:
+1. Make the change, raise the number in `VERSION`, and write short notes in
+   `release-notes/<version>.txt`. They are shown on the handheld.
+2. If the kernel changed: also raise the number in `CONFIG_LOCALVERSION` (`kernel/r36ultra.config`),
+   then run `REUSE=1 bash build/30-build-kernel.sh`.
+3. `DESKTOP=1 bash build/rebuild-image-only.sh` builds a new image and tests it in the emulator.
+4. `KERNEL=1 bash build/70-make-update.sh` writes `out/updates/<version>/`.
+5. `bash build/61-upgrade-test.sh` tests exactly these files: published release, update, restart,
+   and back to the previous kernel.
+6. Publish only after the owner approved the changelog:
    `gh release create v<version> out/updates/<version>/* --title "R36 Ultra Ubuntu <version>" --notes-file release-notes/<version>.txt`
-5. The handheld finds the new release under `releases/latest/download/`.
+7. `python3 build/80-check-release.py` checks the published release the way the handheld does.
 
 The private signing key is in WSL at `/root/r36-build/keys/update-signing.key`, with a copy
 in `Documents\R36-Ubuntu-PRIVATE-signing-key\`, which is outside the project folder.
