@@ -11,6 +11,7 @@ About one minute after start-up, desktop open, nothing else running:
 | Desktop, 21 December | 538 to 566 MB (first two starts: 646 and 656 MB) | |
 | Desktop, 22 December and .18 | 554 to 591 MB | 418 MB in the .18 log |
 | **Desktop .19** | **535 to 536 MB** | **436 to 438 MB** |
+| Desktop .20 | 554 MB (579 MB with R36 Settings open) | 419 MB (394 MB) |
 
 The differences between versions are small enough to be partly chance: each number is one or two start-ups.
 Two logs with a wrong date (574 and 635 MB) are left out, because their version isn't certain.

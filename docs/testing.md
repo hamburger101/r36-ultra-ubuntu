@@ -1,6 +1,6 @@
 # Test report
 
-Last update: 24 December 2026, version 2026.12.15.20.
+Last update: 25 December 2026, version 2026.12.15.20.
 
 **The emulator never proves that hardware works.** It checks Ubuntu, the desktop, the controls program and updates on the
 PC. Screen, sound, Wi-Fi, buttons and battery can only be tested on the handheld.
@@ -9,10 +9,10 @@ PC. Screen, sound, Wi-Fi, buttons and battery can only be tested on the handheld
 
 | Part | Emulator / PC | On the handheld |
 |---|---|---|
-| Start-up, desktop | Passed | Passed (.19) |
+| Start-up, desktop | Passed | Passed (.20) |
 | Card check at every start | Passed | Passed (.19) |
-| Signed update, refusing a changed one | Passed | Installing: passed (.19) |
-| Going back to the previous kernel with its drivers | Passed | Not tested |
+| Signed update, refusing a changed one | Passed | Installing: passed (.20) |
+| Going back to the previous kernel with its drivers | Passed | Not tested. Both kernels are on the card |
 | New full image (.20) | Passed | **Not tested** |
 | Screen, brightness | can't be tested | Passed |
 | Buttons, volume, power key | can't be tested | Passed |
@@ -25,10 +25,10 @@ PC. Screen, sound, Wi-Fi, buttons and battery can only be tested on the handheld
 | USB drives, eject | can't be tested | Passed |
 | Charging, percentage, "Full" | can't be tested | Passed (.19), from single readings |
 | Switching off at 3.5 V | rule only: passed | Not tested. Please don't drain the battery for it |
-| Crash recorder | can't be tested | Works (.19), a few letters garbled. Repair added in .20: not tested |
+| Crash recorder | can't be tested | Passed (.20): 16 wrong bytes repaired, nothing lost. A real crash has not happened |
 | LED36 lights | window only: passed | Passed |
 | Extract here, 12/24-hour clock | Passed | Not confirmed |
-| Remote login off, private details hidden in logs | Passed | Passed (.19) |
+| Remote login off, private details hidden in logs | Passed | Passed (.20) |
 | USB Wi-Fi and Bluetooth adapters | drivers and firmware are there | Not tested |
 | PS5 controller, external keyboard and mouse | drivers are there | Not tested |
 | Graphics speed, games, browser, long use | not tested | Not tested |
