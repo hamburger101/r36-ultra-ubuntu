@@ -1,6 +1,6 @@
 # Known issues
 
-Last checked: 24 December 2026, release 2026.12.15.19 on the device.
+Last checked: 25 December 2026, release 2026.12.15.21 on the device.
 
 ## Hardware (an update can't fix these)
 | Issue | What we know |
@@ -14,8 +14,8 @@ Last checked: 24 December 2026, release 2026.12.15.19 on the device.
 |---|---|
 | Linux 7.1 gets no new security fixes since September 2026 | 2026.12.15.21 has its last release, 7.1.13. Moving to a newer series is planned |
 | The clock can be wrong after start-up, once by 11 days | The clock chip sometimes loses its time. It corrects itself as soon as Wi-Fi is connected |
-| The Wi-Fi chip crashed 7 times in one session | It recovered by itself. Not seen in the newer logs |
-| Wi-Fi may be slow | One download ran at about 100 kB/s. The cause isn't known: Wi-Fi or Ubuntu's server |
+| **The Wi-Fi chip crashes during large downloads** | 7, 10 and 8 times in three sessions, the last two while updates .20 and .21 downloaded. It restarts by itself within seconds, and a damaged update would be refused. The cause isn't known. Not seen yet with the kernel in .21, but no large download has run on it |
+| Wi-Fi may be slow | One download ran at about 100 kB/s. The Wi-Fi crashes above may be the reason |
 | Bluetooth sound | Not installed yet. The handheld has no Bluetooth of its own either, see [bluetooth.md](bluetooth.md) |
 | Sleep | Switched off, because waking up was never tested |
 | No web browser yet | See [browser.md](browser.md) |

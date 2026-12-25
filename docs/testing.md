@@ -2,8 +2,9 @@
 
 Last update: 25 December 2026, version 2026.12.15.21.
 
-**2026.12.15.21 has a newer kernel (Linux 7.1.13) and has not run on the handheld yet.** "Passed" in the last column is
-from the version in brackets, or older. Screen, sound, Wi-Fi, buttons, USB and charging need a new check after installing it.
+**2026.12.15.21 has a newer kernel (Linux 7.1.13) and runs on the handheld.** The user checked screen, controls, sound, Wi-Fi
+and LED36. **USB drives and charging have not been checked with this kernel.** "Passed" in the last column is from the
+version in brackets, or older.
 
 **The emulator never proves that hardware works.** It checks Ubuntu, the desktop, the controls program and updates on the
 PC. Screen, sound, Wi-Fi, buttons and battery can only be tested on the handheld.
@@ -12,24 +13,25 @@ PC. Screen, sound, Wi-Fi, buttons and battery can only be tested on the handheld
 
 | Part | Emulator / PC | On the handheld |
 |---|---|---|
-| Start-up, desktop | Passed | Passed (.20) |
+| Start-up, desktop | Passed | Passed (.21): 10.7 seconds, nothing failed to start |
 | Card check at every start | Passed | Passed (.19) |
-| Signed update, refusing a changed one | Passed | Installing: passed (.20) |
+| Signed update, refusing a changed one | Passed | Installing: passed (.21) |
 | Going back to the previous kernel with its drivers | Passed | Not tested. Both kernels are on the card |
 | Full image (.20) | Passed | **Not tested** |
-| Screen, brightness | can't be tested | Passed |
-| Buttons, volume, power key | can't be tested | Passed |
-| Right stick | program only: passed | Passed |
+| Screen, brightness | can't be tested | Passed (.21) |
+| Buttons, volume, power key | can't be tested | Passed (.21) |
+| Right stick | program only: passed | Passed (.21) |
 | Left stick | can't be tested | **Failed**: faulty hardware, on the original system too |
 | Vibration | can't be tested | **Failed**: no working motor |
-| Speaker | can't be tested | Passed |
+| Speaker | can't be tested | Passed (.21) |
 | Headphones | can't be tested | Plugging in is detected. Sound not confirmed |
-| Built-in Wi-Fi | driver loads | Passed. Long use not tested |
-| USB drives, eject | can't be tested | Passed |
-| Charging, percentage, "Full" | can't be tested | Passed (.19), from single readings |
+| Built-in Wi-Fi, connecting | driver loads | Passed (.21) |
+| Built-in Wi-Fi, large downloads | can't be tested | **Unstable** (.19, .20): the chip restarted 10 and 8 times while an update downloaded. The downloads still finished. Not tested with .21 |
+| USB drives, eject | can't be tested | Passed with the older kernel. Not tested with .21 |
+| Charging, percentage, "Full" | can't be tested | Passed (.19), from single readings. Not tested with .21 |
 | Switching off at 3.5 V | rule only: passed | Not tested. Please don't drain the battery for it |
 | Crash recorder | can't be tested | Passed (.20): 16 wrong bytes repaired, nothing lost. A real crash has not happened |
-| LED36 lights | window only: passed | Passed |
+| LED36 lights | window only: passed | Passed (.21) |
 | Extract here, 12/24-hour clock | Passed | Not confirmed |
 | Remote login off, private details hidden in logs | Passed | Passed (.20) |
 | USB Wi-Fi and Bluetooth adapters | drivers and firmware are there | Not tested |
