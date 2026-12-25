@@ -68,10 +68,12 @@ if compgen -G "$S/debs/*.deb" > /dev/null; then
     dpkg -i "$D"
     apt-mark hold "$PKG" > /dev/null
   fi
-  # Each kernel has its own drivers in /usr/lib/modules. Keep the new and the running one.
+  # Each kernel has its own drivers in /usr/lib/modules. Keep the new and the running one, and
+  # the backup on BOOT: it is a third one when an update brings the kernel that is running.
+  PREV=$(grep -ao 'Linux version [0-9][^ ]*' "$B/Image.prev" 2>/dev/null | head -1 | cut -d' ' -f3) || PREV=
   for p in $(dpkg-query -W -f='${Package}\n' 'linux-image-*-r36ultra' 2>/dev/null); do
     k=${p#linux-image-}
-    [[ $k == "$NEW" || $k == "$RUN" || ! $k =~ ^[0-9][0-9a-z.-]*-r36ultra$ ]] && continue
+    [[ $k == "$NEW" || $k == "$RUN" || $k == "$PREV" || ! $k =~ ^[0-9][0-9a-z.-]*-r36ultra$ ]] && continue
     say "removing old kernel $k"
     apt-mark unhold "$p" > /dev/null || true
     dpkg --purge "$p" && rm -rf "/usr/lib/modules/$k" || say "WARNING: could not remove $p"

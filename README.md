@@ -22,6 +22,7 @@ the volume, **FN + VOL+/VOL-** the brightness, and **POWER** opens the power men
 | fix a handheld that doesn't start | [recovery.md](docs/recovery.md) |
 | know what works and what doesn't | [known-issues.md](docs/known-issues.md), [testing.md](docs/testing.md) |
 | know about the battery, memory, speed | [battery.md](docs/battery.md), [memory-report.md](docs/memory-report.md), [performance.md](docs/performance.md) |
+| understand the built-in Wi-Fi and its crashes | [wifi.md](docs/wifi.md) |
 | use USB Wi-Fi or Bluetooth | [usb-wifi.md](docs/usb-wifi.md), [bluetooth.md](docs/bluetooth.md) |
 | play or browse | [gaming.md](docs/gaming.md), [browser.md](docs/browser.md) |
 | know how safe it is | [security.md](docs/security.md) |

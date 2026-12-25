@@ -1,0 +1,6 @@
+- Wi-Fi: a change that should stop the chip
+  crashing during large downloads
+- New: R36 Settings > Wi-Fi > Wi-Fi test
+  shows whether it helps
+- Updates never remove the backup kernel's
+  drivers

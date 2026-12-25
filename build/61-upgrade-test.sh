@@ -6,7 +6,7 @@
 set -euo pipefail
 PROJ="${PROJ:-/mnt/c/Users/ADMIN/Documents/R36-Ubuntu}"
 WORK="${WORK:-$HOME/r36-build}"
-OLD="${OLD:-$PROJ/out/r36ultra-desktop-20261215.img}"
+OLD="${OLD:-$PROJ/out/r36ultra-desktop-20261224.img}"
 V=$(tr -d ' \r\n' < "$PROJ/VERSION")
 [[ -f $PROJ/out/updates/$V/r36-update.json.sig ]] || { echo "ERROR: run KERNEL=1 build/70-make-update.sh first"; exit 1; }
 source "$PROJ/build/lib-vm.sh"
@@ -20,6 +20,7 @@ boot_vm "$Q/serial1.log"
 stop_vm
 boot_vm "$Q/serial2.log"
 FROM=$("${SSH[@]}" "sed -n 's/^VERSION=//p' /etc/r36-release") KOLD=$("${SSH[@]}" "uname -r")
+KBACK=$("${SSH[@]}" "grep -ao 'Linux version [0-9][^ ]*' /boot/firmware/Image.prev | head -1 | cut -d' ' -f3")
 echo "== $FROM (kernel $KOLD) -> $V"
 # a pretend third kernel: the update must remove it, but keep the running one
 "${SSH[@]}" "d=\$(mktemp -d); mkdir -p \$d/DEBIAN \$d/usr/lib/modules/7.0.1-r36ultra; echo x > \$d/usr/lib/modules/7.0.1-r36ultra/x
@@ -29,7 +30,8 @@ echo "== $FROM (kernel $KOLD) -> $V"
 sleep 1
 "${SSH[@]}" "R36_UPDATE_BASE_URL=http://10.0.2.2:8098/$V r36-update install 2>&1" | quiet 14
 KNEW=$(cat "$WORK/kernel/out/kernelrelease")
-check "new kernel on BOOT, running one kept as .prev" "cd /boot/firmware && grep -aqF 'Linux version $KNEW ' Image && grep -aqF 'Linux version $KOLD ' Image.prev && ls"
+[[ $KNEW == "$KOLD" ]] && KOLD=$KBACK      # same kernel, newer drivers: the backup stays what it was
+check "new kernel on BOOT, $KOLD kept as .prev" "cd /boot/firmware && grep -aqF 'Linux version $KNEW ' Image && grep -aqF 'Linux version $KOLD ' Image.prev && ls"
 check "both kernels have their drivers, the third is gone" "test -d /usr/lib/modules/$KNEW/updates && test -d /usr/lib/modules/$KOLD/updates && ! test -e /usr/lib/modules/7.0.1-r36ultra && ! dpkg -s linux-image-7.0.1-r36ultra 2>/dev/null && ls /usr/lib/modules"
 stop_vm
 

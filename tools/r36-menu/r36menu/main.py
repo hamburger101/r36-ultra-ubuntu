@@ -13,7 +13,7 @@ import time
 
 from r36selftest import hw
 
-from . import audio, clock, net, ui, update
+from . import audio, clock, net, nettest, ui, update
 
 CONTROLS = "/etc/r36/controls.json"     # read by r36-padd (desktop pointer)
 CONTROL_DEFAULTS = {"pointer_speed": 50, "deadzone": 12}
@@ -113,7 +113,7 @@ class Menu:
             state, conn, ip = net.wifi_status()
             header = [f"Status:  {state}", f"Network: {conn or '-'}", f"Address: {ip or '-'}"]
             ssh = net.ssh_on()
-            r = self.ui.menu("WI-FI", ["Find networks and connect", "Saved networks (forget)",
+            r = self.ui.menu("WI-FI", ["Find networks and connect", "Saved networks (forget)", "Wi-Fi test",
                                        f"Remote login (SSH): {'on' if ssh else 'off'}"],
                              index=idx, header=header)
             if r is None:
@@ -123,6 +123,8 @@ class Menu:
                 self.wifi_connect()
             elif r == 1:
                 self.wifi_forget()
+            elif r == 2:
+                self.wifi_test()
             elif ssh or self.ui.confirm("REMOTE LOGIN", ["For repairs from a PC that has this", "project's key. No passwords.", "",
                                                          "Leave it off when you don't need it."],
                                         yes="A = turn on", no="B = cancel"):
@@ -167,6 +169,31 @@ class Menu:
             self.ui.message("WI-FI: NOT CONNECTED", ["Could not connect.", "",
                                                      "Check the password (capitals matter).",
                                                      "Only 2.4 GHz networks work.", "", *wrap(out, limit=5)])
+
+    def wifi_test(self):
+        if not os.path.exists(nettest.FIX):
+            self.ui.message("WI-FI TEST", ["This test is only for the built-in Wi-Fi.", "",
+                                           "Did you just install an update?", "Restart first."])
+            return
+        if not online():
+            self.ui.message("WI-FI TEST", ["Connect to Wi-Fi first."])
+            return
+        if not self.ui.confirm("WI-FI TEST", ["Downloads 65 MB in four parts and counts", "how often the Wi-Fi chip crashes, with",
+                                              "the new driver change on and off.", "",
+                                              "It takes about 3 minutes, at most 10.", "Nothing is installed."],
+                               yes="A = start", no="B = cancel"):
+            return
+        self.wait_for_clock()
+        last = [0.0]
+
+        def prog(n, done, total):
+            if time.monotonic() - last[0] > 0.4:
+                last[0] = time.monotonic()
+                self.ui.draw("WI-FI TEST", ["", f"Part {n} of {len(nettest.ROUNDS)}", "",
+                                            f"{done / 1e6:.1f} / {total / 1e6:.1f} MB"], "Please wait")
+        rows = nettest.run_test(prog)
+        nettest.save(rows)
+        self.ui.message("WI-FI TEST", [*nettest.lines(rows), "", "Saved on the card, in r36-logs."])
 
     def wifi_forget(self):
         saved = net.wifi_saved()

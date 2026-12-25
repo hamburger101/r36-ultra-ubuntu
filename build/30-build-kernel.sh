@@ -3,6 +3,7 @@
 # our device tree, and the out-of-tree joypad + RK915 Wi-Fi drivers.
 # Output: ~/r36-build/kernel/out/  (linux-image .deb, Image, DTB, extra modules)
 # Touches no disks; only creates ordinary files.
+# DRIVERS=1 keeps the kernel in out/ and rebuilds only the joypad, Wi-Fi and stick light drivers.
 set -euo pipefail
 PROJ="${PROJ:-/mnt/c/Users/ADMIN/Documents/R36-Ubuntu}"
 WORK="${WORK:-$HOME/r36-build}"
@@ -25,6 +26,14 @@ install --version | head -1
 
 mkdir -p "$KB" "$OUT"
 cd "$KB"
+if [[ ${DRIVERS:-0} == 1 ]]; then
+  cd "linux-$KVER"
+  export ARCH=arm64 CROSS_COMPILE=aarch64-linux-gnu-
+  KREL=$(make -s kernelrelease)
+  [[ $KREL == "$(cat "$OUT/kernelrelease")" && -f $OUT/Image ]] || { echo "ERROR: out/ is not from this kernel"; exit 1; }
+  : > "$LOG"
+  rm -rf "$OUT/extra-modules"
+else
 # REUSE=1 keeps an already patched+configured tree (fast rebuild after a packaging error)
 if [[ "${REUSE:-0}" == 1 && -f "linux-$KVER/.config" ]]; then
   echo "== reusing existing linux-$KVER tree"
@@ -90,6 +99,7 @@ cp arch/arm64/boot/Image "$OUT/Image"
 cp arch/arm64/boot/dts/rockchip/rk3326-r36ultra.dtb "$OUT/"
 mv "$KB"/linux-image-*.deb "$KB"/linux-headers-*.deb "$KB"/linux-libc-dev*.deb "$OUT/" 2>/dev/null || true
 rm -f "$KB"/linux-image-*-dbg*.deb
+fi
 
 echo "== out-of-tree modules"
 EXT="$OUT/extra-modules/lib/modules/$KREL/updates"

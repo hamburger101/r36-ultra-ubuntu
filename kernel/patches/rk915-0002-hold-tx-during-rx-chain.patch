@@ -1,0 +1,146 @@
+rk915: keep tx off the bus during an rx chain, poll a busy card quickly
+
+During large downloads the chip stopped answering (-EBUSY on every access)
+and had to be restarted, 8 to 10 times per 16 MB on the R36 Ultra.
+
+1. The chip hands over received packets as a chain that must be read to the
+   end and then acknowledged. This driver released the bus after every
+   packet, so the tx thread could write in between. The independent driver
+   for the same chip and firmware holds one lock for the whole chain "so a
+   command/TX CMD53 write cannot collide with these reads on the bus (the
+   -EBUSY under load)": https://codeberg.org/aenertia/sv6160-rk915
+2. The vendor kernel polled a busy card every microsecond (see
+   docs/0001-rk915.patch, drivers/mmc/core/core.c), mainline once per
+   millisecond.
+
+Not proven on the device yet. /sys/module/rk915/parameters/r36_fix = 0
+switches both off; R36 Settings > Wi-Fi > Wi-Fi test compares them.
+
+--- a/inc/hal_common.h
++++ b/inc/hal_common.h
+@@ -58,6 +58,8 @@
+ typedef int (*fw_tear_down_func)(void *priv);
+ 
+ extern enum PROBE_STATUS probe_status;
++extern uint r36_fix;
++
+ struct hal_priv {
+ 	/* Pointer to the bus device for e.g. PCI dev, Platform dev etc */
+ 	void *bus_dev;
+--- a/src/hal.c
++++ b/src/hal.c
+@@ -66,6 +66,11 @@
+ 
+ bool block_rpu_comm;
+ 
++/* 0 switches the two R36 Ultra changes off, to compare them on the device */
++uint r36_fix = 1;
++module_param(r36_fix, uint, 0644);
++MODULE_PARM_DESC(r36_fix, "Keep tx off the bus during an rx chain, poll a busy card quickly");
++
+ unsigned char vif_macs[2][ETH_ALEN];
+ 
+ 
+@@ -398,6 +403,7 @@
+ 	unsigned int payload_length, length;
+ 	unsigned int event;
+ 	unsigned int rx_counts_one = 0;
++	bool chain_locked = false;
+ #ifdef DUMP_MORE_DEBUG_INFO
+ 	char evt_str[64];
+ #endif
+@@ -410,6 +416,10 @@
+ 	while (1) {
+ 		if (priv->io_info->rx_serias_count == 0 &&
+ 			priv->io_info->rx_next_len == 0) {
++			if (chain_locked) {
++				mutex_unlock(&priv->txrx_mutex);
++				chain_locked = false;
++			}
+ 			if (rx_counts_one > 0) {
+ 				rx_counts_one_statistics(rx_counts_one);
+ 				rx_counts_one = 0;
+@@ -437,10 +447,16 @@
+ 		rk915_dbg(RK915_DBG_HAL, "%s:rx_cnt=%ld cmd_cnt=0x%X event_cnt=0x%X\n",
+ 			 hal_name, rx_cnt, priv->cmd_cnt, priv->event_cnt);
+ 
+-//		mutex_lock(&priv->txrx_mutex);
++		/* the chip queues packets as a chain and expects all of them to
++		 * be read, then acknowledged. a tx write in between makes it stop
++		 * answering (-EBUSY on everything), so hold tx off until the end.
++		 */
++		if (r36_fix && !chain_locked) {
++			mutex_lock(&priv->txrx_mutex);
++			chain_locked = true;
++		}
+ 		data_length = rk915_serias_read(priv, 0, priv->io_info->rx_serias_buf,
+ 									  0, MAX_RX_SERIAS_BYTES);
+-//		mutex_unlock(&priv->txrx_mutex);
+ 		if (data_length <= 0) {
+ 			if (!block_rpu_comm && net_ratelimit())
+ 				rk915_err("%s: error datalen: %x.\n", __func__, data_length);
+@@ -527,6 +543,8 @@
+ 		priv->rcv_handler(rx_skb);
+ #endif
+ 	}
++	if (chain_locked)
++		mutex_unlock(&priv->txrx_mutex);
+ 	return 0;
+ }
+ 
+--- a/src/sdio.c
++++ b/src/sdio.c
+@@ -188,6 +188,21 @@
+ 	sdio_release_host(func);
+ }
+ 
++/* The MMC core looks at a busy card only once per millisecond. The vendor
++ * kernel did so every microsecond for this chip; without that, received data
++ * piles up in the chip. Up to 1 ms here, then the core waits as usual.
++ */
++static void sdio_wait_idle(struct sdio_func *func)
++{
++	struct mmc_host *mmc = func->card->host;
++	int tries = 500;
++
++	if (!r36_fix || !mmc->ops->card_busy)
++		return;
++	while (mmc->ops->card_busy(mmc) && --tries)
++		udelay(2);
++}
++
+ static int _sdio_readb(struct host_io_info *host, u32 addr)
+ {
+ 	int val, error;
+@@ -196,6 +211,7 @@
+ 	if (sdio_reset == true)
+ 		return 0;
+ 
++	sdio_wait_idle(func);
+ 	val = sdio_readb(func, addr, &error);
+ 
+ 	if (val == 0xff)
+@@ -212,6 +228,7 @@
+ 	if (sdio_reset == true)
+ 		return 0;
+ 
++	sdio_wait_idle(func);
+ 	sdio_writeb(func, val, addr, &error);
+ 	return error;
+ }
+@@ -233,6 +250,7 @@
+ 	if (sdio_reset == true)
+ 		return 0;
+ 
++	sdio_wait_idle(func);
+ 	return sdio_memcpy_toio(func, addr, buf, len);
+ }
+ 
+@@ -243,6 +261,7 @@
+ 	if (sdio_reset == true)
+ 		return 0;
+ 
++	sdio_wait_idle(func);
+ 	return sdio_memcpy_fromio(func, buf, addr, len);
+ }
+ 

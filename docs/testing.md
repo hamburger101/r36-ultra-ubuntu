@@ -1,6 +1,8 @@
 # Test report
 
-Last update: 25 December 2026, version 2026.12.15.21.
+Last update: 25 December 2026, version 2026.12.15.22.
+
+**2026.12.15.22 changes the Wi-Fi driver and has not run on the handheld yet.**
 
 **2026.12.15.21 has a newer kernel (Linux 7.1.13) and runs on the handheld.** The user checked screen, controls, sound, Wi-Fi
 and LED36. **USB drives and charging have not been checked with this kernel.** "Passed" in the last column is from the
@@ -26,7 +28,7 @@ PC. Screen, sound, Wi-Fi, buttons and battery can only be tested on the handheld
 | Speaker | can't be tested | Passed (.21) |
 | Headphones | can't be tested | Plugging in is detected. Sound not confirmed |
 | Built-in Wi-Fi, connecting | driver loads | Passed (.21) |
-| Built-in Wi-Fi, large downloads | can't be tested | **Unstable** (.19, .20): the chip restarted 10 and 8 times while an update downloaded. The downloads still finished. Not tested with .21 |
+| Built-in Wi-Fi, large downloads | can't be tested | **Unstable** (.19, .20): the chip restarted 10 and 8 times while an update downloaded. The downloads still finished. The change in .22 needs the Wi-Fi test on the handheld |
 | USB drives, eject | can't be tested | Passed with the older kernel. Not tested with .21 |
 | Charging, percentage, "Full" | can't be tested | Passed (.19), from single readings. Not tested with .21 |
 | Switching off at 3.5 V | rule only: passed | Not tested. Please don't drain the battery for it |
@@ -47,9 +49,9 @@ In WSL, as root. All of them work on throwaway copies and never touch a card.
 
 | Test | Command | Takes about |
 |---|---|---|
-| Program logic (65 tests) | `cd tools && PYTHONPATH=r36-selftest:r36-menu:r36-padd python3 -m pytest r36-menu/tests` (also `r36-selftest`, `r36-padd`, `led36`) | seconds |
+| Program logic (66 tests) | `cd tools && PYTHONPATH=r36-selftest:r36-menu:r36-padd python3 -m pytest r36-menu/tests` (also `r36-selftest`, `r36-padd`, `led36`) | seconds |
 | New image: desktop, settings, update, restart | `DESKTOP=1 bash build/60-qemu-smoke-test.sh` | 5 minutes |
-| Upgrade: old image, published release, new update, back to the old kernel | `bash build/61-upgrade-test.sh` | 5 minutes |
+| Upgrade: recovery image, published release, new update, back to the old kernel | `bash build/61-upgrade-test.sh` | 5 minutes |
 | A published release | `python3 build/80-check-release.py` | seconds |
 
 Screenshots from the emulator are saved in `out/`.

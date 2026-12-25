@@ -98,6 +98,7 @@ check "nothing else accepts network connections" "ss -tulnpH | grep -v 'sshd\|12
 check "Bluetooth service rests without an adapter" "! systemctl is-active bluetooth"
 check "python3-evdev"          "python3 -c 'import evdev; print(evdev.__name__)'"
 check "R36 drivers installed"  "$DRIVERS"
+check "Wi-Fi driver fix is on; the Wi-Fi test runs and saves (without the chip)" "cd /tmp && grep -x 1 /sys/module/rk915/parameters/r36_fix && PYTHONPATH=/opt/r36 python3 -c 'from r36menu import nettest as n; r = n.run_test(lambda *a: None); print(n.save(r), *n.lines(r)); assert not any(x[4] for x in r)' && grep -x 1 /sys/module/rk915/parameters/r36_fix"
 check "RK915 firmware present" "ls /usr/lib/firmware/rockchip/"
 check "power key ignored by logind" "grep -h HandlePowerKey= /etc/systemd/logind.conf.d/*.conf"
 check "SSH host keys unique (made at first boot)" "ls /etc/ssh/ssh_host_ed25519_key"

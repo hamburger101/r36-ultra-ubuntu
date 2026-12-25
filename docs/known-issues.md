@@ -14,7 +14,7 @@ Last checked: 25 December 2026, release 2026.12.15.21 on the device.
 |---|---|
 | Linux 7.1 gets no new security fixes since September 2026 | 2026.12.15.21 has its last release, 7.1.13. Moving to a newer series is planned |
 | The clock can be wrong after start-up, once by 11 days | The clock chip sometimes loses its time. It corrects itself as soon as Wi-Fi is connected |
-| **The Wi-Fi chip crashes during large downloads** | 7, 10 and 8 times in three sessions, the last two while updates .20 and .21 downloaded. It restarts by itself within seconds, and a damaged update would be refused. The cause isn't known. Not seen yet with the kernel in .21, but no large download has run on it |
+| **The Wi-Fi chip crashes during large downloads** | 7, 10 and 8 times in three sessions, the last two while updates .20 and .21 downloaded. It restarts by itself within seconds, and a damaged update would be refused. A known fault of this driver on other handhelds too. **2026.12.15.22 has a likely fix, not proven on the device yet:** R36 Settings > Wi-Fi > Wi-Fi test shows whether it helps. Details: [wifi.md](wifi.md) |
 | Wi-Fi may be slow | One download ran at about 100 kB/s. The Wi-Fi crashes above may be the reason |
 | Bluetooth sound | Not installed yet. The handheld has no Bluetooth of its own either, see [bluetooth.md](bluetooth.md) |
 | Sleep | Switched off, because waking up was never tested |

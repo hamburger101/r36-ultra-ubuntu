@@ -10,7 +10,7 @@ import pytest
 sys.path.insert(0, os.path.join(os.path.dirname(__file__), ".."))
 sys.path.insert(0, os.path.join(os.path.dirname(__file__), "..", "..", "r36-selftest"))
 
-from r36menu import audio, kb, net, update  # noqa: E402
+from r36menu import audio, kb, net, nettest, update  # noqa: E402
 
 
 # --- on-screen keyboard -----------------------------------------------------
@@ -243,3 +243,26 @@ def test_scrub_hides_private_details_and_keeps_the_rest():
     assert scrub("Serial: AMBA PL011 UART driver") == "Serial: AMBA PL011 UART driver"
     keep = "Dec 24 21:59:20 R36 2026.12.15.18 mmc1:0001:1 vendor 0x0296 ff370000.mmc 100%"
     assert scrub(keep) == keep
+
+
+def test_wifi_test_alternates_and_always_switches_the_fix_back_on(monkeypatch):
+    log, count = [], [5]
+    monkeypatch.setattr(nettest, "set_fix", log.append)
+    monkeypatch.setattr(nettest, "crashes", lambda: count[0])
+    monkeypatch.setattr(nettest, "PAUSE", 0)
+
+    def fake(progress):
+        count[0] += 0 if log[-1] else 9
+        return 16_294_080, 25.0, "" if log[-1] else "TimeoutError"
+    monkeypatch.setattr(nettest, "download", fake)
+    rows = nettest.run_test(lambda *a: None)
+    assert log == [1, 0, 1, 0, 1]
+    assert [r[3] for r in rows] == [0, 9, 0, 9]
+    text = nettest.lines(rows)
+    assert text[0] == "New:  0 crashes   25 s   652 kB/s" and text[1].endswith("*")
+    assert max(map(len, text)) <= 43
+
+    monkeypatch.setattr(nettest, "download", lambda p: 1 / 0)
+    with pytest.raises(ZeroDivisionError):
+        nettest.run_test(lambda *a: None)
+    assert log[-1] == 1
